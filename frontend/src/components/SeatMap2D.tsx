@@ -1,0 +1,156 @@
+import React from 'react';
+import { Eye } from 'lucide-react';
+import { Seat } from '../types';
+
+interface SeatMap2DProps {
+  seats: Seat[];
+  selectedSeatIds: number[];
+  inspectedSeatId?: number | null;
+  onSeatClick: (seat: Seat) => void;
+  onPreviewIn3D?: (seat: Seat) => void;
+}
+
+export const SeatMap2D: React.FC<SeatMap2DProps> = ({
+  seats,
+  selectedSeatIds,
+  inspectedSeatId,
+  onSeatClick,
+  onPreviewIn3D,
+}) => {
+  const rowsMap = new Map<string, Seat[]>();
+  for (const s of seats) {
+    if (!rowsMap.has(s.row_label)) {
+      rowsMap.set(s.row_label, []);
+    }
+    rowsMap.get(s.row_label)!.push(s);
+  }
+  const rows = Array.from(rowsMap.entries());
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#11131A] p-6 sm:p-8 overflow-x-auto">
+      {/* Curved Screen */}
+      <div className="mb-10 w-full max-w-xl text-center">
+        <div className="mx-auto h-3 w-4/5 rounded-t-full bg-gradient-to-r from-sky-400/20 via-sky-300 to-sky-400/20 shadow-[0_0_25px_rgba(56,189,248,0.45)]" />
+        <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-400">
+          Projection Screen
+        </p>
+      </div>
+
+      {/* Seat Rows */}
+      <div className="space-y-3">
+        {rows.map(([rowLabel, rowSeats]) => {
+          const half = Math.ceil(rowSeats.length / 2);
+          const leftSeats = rowSeats.slice(0, half);
+          const rightSeats = rowSeats.slice(half);
+          const categoryLabel = rowSeats[0]?.category_name;
+
+          return (
+            <div key={rowLabel} className="flex items-center gap-3">
+              <span className="w-6 text-center font-display text-xs font-bold text-zinc-400">
+                {rowLabel}
+              </span>
+
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {leftSeats.map((seat) => (
+                  <SeatButton2D
+                    key={seat.id}
+                    seat={seat}
+                    isSelected={selectedSeatIds.includes(seat.id)}
+                    isInspected={inspectedSeatId === seat.id}
+                    onClick={() => onSeatClick(seat)}
+                    onPreview={onPreviewIn3D ? () => onPreviewIn3D(seat) : undefined}
+                  />
+                ))}
+              </div>
+
+              {/* Center Aisle */}
+              <div className="w-6 sm:w-10 text-center text-[10px] text-zinc-600 select-none">•</div>
+
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {rightSeats.map((seat) => (
+                  <SeatButton2D
+                    key={seat.id}
+                    seat={seat}
+                    isSelected={selectedSeatIds.includes(seat.id)}
+                    isInspected={inspectedSeatId === seat.id}
+                    onClick={() => onSeatClick(seat)}
+                    onPreview={onPreviewIn3D ? () => onPreviewIn3D(seat) : undefined}
+                  />
+                ))}
+              </div>
+
+              <span className="w-16 text-right text-[10px] font-medium text-zinc-500 hidden sm:inline">
+                {categoryLabel}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+interface SeatButton2DProps {
+  seat: Seat;
+  isSelected: boolean;
+  isInspected: boolean;
+  onClick: () => void;
+  onPreview?: () => void;
+}
+
+const SeatButton2D: React.FC<SeatButton2DProps> = ({
+  seat,
+  isSelected,
+  isInspected,
+  onClick,
+  onPreview,
+}) => {
+  const isOccupied = seat.status === 'occupied';
+  const isHeld = seat.status === 'temporarily_reserved';
+  const disabled = isOccupied || isHeld;
+
+  let colorClasses = 'bg-[#64748B]/30 border-[#64748B]/60 text-zinc-200 hover:border-white';
+  if (isOccupied) {
+    colorClasses = 'bg-[#333640] border-[#333640] text-zinc-600 cursor-not-allowed';
+  } else if (isHeld) {
+    colorClasses = 'bg-amber-500/20 border-amber-500/50 text-amber-300 cursor-not-allowed';
+  } else if (isSelected) {
+    colorClasses = 'bg-[#E50914] border-[#FF4048] text-white shadow-lg shadow-[#E50914]/30 scale-105';
+  } else if (seat.category_name === 'VIP') {
+    colorClasses = 'bg-[#D6A84F]/20 border-[#D6A84F]/70 text-[#D6A84F] hover:bg-[#D6A84F]/35';
+  } else if (seat.category_name === 'Premium') {
+    colorClasses = 'bg-sky-500/15 border-sky-400/60 text-sky-300 hover:bg-sky-500/30';
+  } else if (seat.category_name === 'Couple') {
+    colorClasses = 'bg-pink-500/15 border-pink-400/60 text-pink-300 hover:bg-pink-500/30';
+  }
+
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onClick}
+        title={`Seat ${seat.seat_code} (${seat.category_name}) - ₱${seat.price}`}
+        className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-t-lg rounded-b-sm border text-[11px] font-semibold transition-all ${colorClasses} ${
+          isInspected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#11131A]' : ''
+        } ${!disabled ? 'cursor-pointer' : ''}`}
+      >
+        {seat.seat_number}
+      </button>
+
+      {onPreview && !disabled && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPreview();
+          }}
+          title={`View from Seat ${seat.seat_code} in 3D`}
+          className="absolute -top-2 -right-2 hidden h-4 w-4 items-center justify-center rounded-full bg-white text-black shadow group-hover:flex cursor-pointer"
+        >
+          <Eye className="h-2.5 w-2.5" />
+        </button>
+      )}
+    </div>
+  );
+};
