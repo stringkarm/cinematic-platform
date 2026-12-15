@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { Calendar, Clock, MapPin, Ticket, Search, XCircle, QrCode } from 'lucide-react';
 import { apiFetch } from '../api/client';
@@ -42,20 +43,19 @@ export const MyReservationsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-white/10 pb-6">
+      <div className="glass-panel flex flex-col gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E50914]">Tickets &amp; History</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">Tickets &amp; History</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-white">My Reservations</h1>
         </div>
 
-        {/* Tabs */}
-        <div className="inline-flex rounded-xl border border-white/10 bg-[#11131A] p-1">
+        <div className="glass-pill inline-flex rounded-full p-1">
           {(['upcoming', 'completed', 'cancelled'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`rounded-lg px-4 py-2 text-xs font-semibold capitalize transition cursor-pointer ${
-                tab === t ? 'bg-[#E50914] text-white' : 'text-zinc-400 hover:text-white'
+              className={`rounded-full px-5 py-2 text-xs font-bold capitalize transition cursor-pointer ${
+                tab === t ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30' : 'text-zinc-300 hover:text-white'
               }`}
             >
               {t}
@@ -64,42 +64,42 @@ export const MyReservationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Guest Email Lookup if not signed in */}
       {!user && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setLookupEmail(guestEmail.trim());
           }}
-          className="mt-6 flex flex-col sm:flex-row gap-3 rounded-2xl border border-white/10 bg-[#181B24] p-4"
+          className="glass-panel mt-6 flex flex-col sm:flex-row gap-3 rounded-3xl p-4"
         >
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-zinc-400" />
+            <Search className="absolute left-4 top-3.5 h-4 w-4 text-zinc-400" />
             <input
               type="email"
               required
               value={guestEmail}
               onChange={(e) => setGuestEmail(e.target.value)}
               placeholder="Enter your booking email (e.g. customer@cinematic.ph) to view tickets..."
-              className="w-full rounded-xl border border-white/10 bg-[#11131A] py-2.5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 focus:border-[#E50914] focus:outline-none"
+              className="glass-input w-full rounded-full py-2.5 pl-11 pr-4 text-sm text-white placeholder-zinc-400"
             />
           </div>
-          <button
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
             type="submit"
-            className="rounded-xl bg-[#E50914] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#FF4048] cursor-pointer"
+            className="rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-2.5 text-sm font-bold text-white cursor-pointer"
           >
             Find Reservations
-          </button>
+          </motion.button>
         </form>
       )}
 
-      {/* List */}
       <div className="mt-8 space-y-4">
         {isLoading ? (
-          <div className="h-44 animate-pulse rounded-2xl bg-[#181B24]" />
+          <div className="glass-card h-44 animate-pulse rounded-3xl" />
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#11131A] p-12 text-center">
-            <Ticket className="mx-auto h-10 w-10 text-zinc-600" />
+          <div className="glass-panel rounded-3xl p-12 text-center">
+            <Ticket className="mx-auto h-10 w-10 text-zinc-500" />
             <p className="mt-3 text-sm text-zinc-400">
               {!user && !lookupEmail
                 ? 'Sign in or enter your booking email above to view your reservations.'
@@ -108,31 +108,32 @@ export const MyReservationsPage: React.FC = () => {
           </div>
         ) : (
           filtered.map((res) => (
-            <div
+            <motion.div
               key={res.id}
-              className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-[#181B24] p-5 sm:flex-row sm:items-center sm:justify-between"
+              whileHover={{ y: -3 }}
+              className="glass-card flex flex-col gap-5 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex gap-4">
                 {res.poster_url && (
                   <img
                     src={res.poster_url}
                     alt={res.movie_title}
-                    className="h-28 w-20 shrink-0 rounded-xl object-cover border border-white/10"
+                    className="h-28 w-20 shrink-0 rounded-2xl object-cover border border-white/15"
                   />
                 )}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold text-[#FF4048]">{res.reference_code}</span>
-                    <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-zinc-200">
+                    <span className="glass-pill rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-200">
                       {res.format}
                     </span>
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                         res.status === 'confirmed'
-                          ? 'bg-emerald-500/20 text-emerald-400'
+                          ? 'bg-emerald-500/20 text-emerald-300'
                           : res.status === 'cancelled'
-                            ? 'bg-red-500/20 text-red-400'
-                            : 'bg-sky-500/20 text-sky-400'
+                            ? 'bg-red-500/20 text-red-300'
+                            : 'bg-sky-500/20 text-sky-300'
                       }`}
                     >
                       {res.status}
@@ -155,7 +156,7 @@ export const MyReservationsPage: React.FC = () => {
                     {res.seats.map((s) => (
                       <span
                         key={s.seat_code}
-                        className="rounded-md border border-white/10 bg-[#11131A] px-2 py-0.5 text-[11px] font-semibold text-zinc-200"
+                        className="glass-pill rounded-full px-2.5 py-0.5 text-[11px] font-bold text-zinc-200"
                       >
                         {s.seat_code}
                       </span>
@@ -169,44 +170,49 @@ export const MyReservationsPage: React.FC = () => {
                   ₱{Number(res.total_amount).toLocaleString()}
                 </p>
                 <div className="flex gap-2">
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => setActiveQrReservation(res)}
-                    className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+                    className="glass-pill flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
                   >
                     <QrCode className="h-3.5 w-3.5" />
                     QR Ticket
-                  </button>
+                  </motion.button>
                   {res.status === 'confirmed' && (
-                    <button
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
                       onClick={() => handleCancel(res.id)}
-                      className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/20 cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-full border border-red-500/35 bg-red-500/15 px-4 py-2 text-xs font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       Cancel
-                    </button>
+                    </motion.button>
                   )}
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))
         )}
       </div>
 
-      {/* QR Modal */}
       {activeQrReservation && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={() => setActiveQrReservation(null)}
         >
-          <div
-            className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#181B24] p-6 text-center shadow-2xl"
+          <motion.div
+            initial={{ scale: 0.94, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="glass-panel w-full max-w-sm rounded-3xl p-6 text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="font-display text-lg font-bold text-white">{activeQrReservation.movie_title}</h3>
             <p className="text-xs text-zinc-400">
               {activeQrReservation.branch_name} · {activeQrReservation.screening_date} {activeQrReservation.start_time}
             </p>
-            <div className="my-5 inline-block rounded-2xl bg-white p-4">
+            <div className="my-5 inline-block rounded-3xl bg-white p-4">
               <QRCodeSVG value={activeQrReservation.qr_payload} size={180} />
             </div>
             <p className="font-mono text-sm font-bold text-[#FF4048]">{activeQrReservation.reference_code}</p>
@@ -215,11 +221,11 @@ export const MyReservationsPage: React.FC = () => {
             </p>
             <button
               onClick={() => setActiveQrReservation(null)}
-              className="mt-5 w-full rounded-xl bg-white/10 py-2.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+              className="glass-pill mt-5 w-full rounded-full py-2.5 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
             >
               Close
             </button>
-          </div>
+          </motion.div>
         </div>
       )}
     </div>

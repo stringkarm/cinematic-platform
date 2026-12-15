@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Eye } from 'lucide-react';
 import { Seat } from '../types';
 
@@ -27,11 +28,11 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
   const rows = Array.from(rowsMap.entries());
 
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#11131A] p-6 sm:p-8 overflow-x-auto">
+    <div className="glass-panel flex flex-col items-center justify-center rounded-3xl p-6 sm:p-8 overflow-x-auto">
       {/* Curved Screen */}
       <div className="mb-10 w-full max-w-xl text-center">
-        <div className="mx-auto h-3 w-4/5 rounded-t-full bg-gradient-to-r from-sky-400/20 via-sky-300 to-sky-400/20 shadow-[0_0_25px_rgba(56,189,248,0.45)]" />
-        <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-400">
+        <div className="mx-auto h-3 w-4/5 rounded-full bg-gradient-to-r from-sky-400/20 via-sky-300 to-sky-400/20 shadow-[0_0_28px_rgba(56,189,248,0.5)]" />
+        <p className="mt-2.5 text-[11px] font-bold uppercase tracking-[0.35em] text-zinc-400">
           Projection Screen
         </p>
       </div>
@@ -46,7 +47,7 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
 
           return (
             <div key={rowLabel} className="flex items-center gap-3">
-              <span className="w-6 text-center font-display text-xs font-bold text-zinc-400">
+              <span className="glass-pill flex h-7 w-7 items-center justify-center rounded-full font-display text-xs font-bold text-zinc-300">
                 {rowLabel}
               </span>
 
@@ -63,7 +64,6 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
                 ))}
               </div>
 
-              {/* Center Aisle */}
               <div className="w-6 sm:w-10 text-center text-[10px] text-zinc-600 select-none">•</div>
 
               <div className="flex items-center gap-1.5 sm:gap-2">
@@ -79,7 +79,7 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
                 ))}
               </div>
 
-              <span className="w-16 text-right text-[10px] font-medium text-zinc-500 hidden sm:inline">
+              <span className="w-16 text-right text-[10px] font-semibold text-zinc-400 hidden sm:inline">
                 {categoryLabel}
               </span>
             </div>
@@ -109,13 +109,13 @@ const SeatButton2D: React.FC<SeatButton2DProps> = ({
   const isHeld = seat.status === 'temporarily_reserved';
   const disabled = isOccupied || isHeld;
 
-  let colorClasses = 'bg-[#64748B]/30 border-[#64748B]/60 text-zinc-200 hover:border-white';
+  let colorClasses = 'bg-[#64748B]/25 border-[#64748B]/60 text-zinc-200 hover:border-white';
   if (isOccupied) {
-    colorClasses = 'bg-[#333640] border-[#333640] text-zinc-600 cursor-not-allowed';
+    colorClasses = 'bg-[#333640]/80 border-[#333640] text-zinc-600 cursor-not-allowed';
   } else if (isHeld) {
     colorClasses = 'bg-amber-500/20 border-amber-500/50 text-amber-300 cursor-not-allowed';
   } else if (isSelected) {
-    colorClasses = 'bg-[#E50914] border-[#FF4048] text-white shadow-lg shadow-[#E50914]/30 scale-105';
+    colorClasses = 'bg-[#E50914] border-[#FF4048] text-white shadow-lg shadow-[#E50914]/40';
   } else if (seat.category_name === 'VIP') {
     colorClasses = 'bg-[#D6A84F]/20 border-[#D6A84F]/70 text-[#D6A84F] hover:bg-[#D6A84F]/35';
   } else if (seat.category_name === 'Premium') {
@@ -126,17 +126,19 @@ const SeatButton2D: React.FC<SeatButton2DProps> = ({
 
   return (
     <div className="group relative">
-      <button
+      <motion.button
         type="button"
+        whileHover={!disabled ? { scale: 1.14, y: -2 } : undefined}
+        whileTap={!disabled ? { scale: 0.92 } : undefined}
         disabled={disabled}
         onClick={onClick}
         title={`Seat ${seat.seat_code} (${seat.category_name}) - ₱${seat.price}`}
-        className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-t-lg rounded-b-sm border text-[11px] font-semibold transition-all ${colorClasses} ${
+        className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border text-[11px] font-bold backdrop-blur-sm transition-colors ${colorClasses} ${
           isInspected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#11131A]' : ''
         } ${!disabled ? 'cursor-pointer' : ''}`}
       >
         {seat.seat_number}
-      </button>
+      </motion.button>
 
       {onPreview && !disabled && (
         <button
@@ -146,9 +148,9 @@ const SeatButton2D: React.FC<SeatButton2DProps> = ({
             onPreview();
           }}
           title={`View from Seat ${seat.seat_code} in 3D`}
-          className="absolute -top-2 -right-2 hidden h-4 w-4 items-center justify-center rounded-full bg-white text-black shadow group-hover:flex cursor-pointer"
+          className="absolute -top-2 -right-2 hidden h-5 w-5 items-center justify-center rounded-full bg-white text-black shadow-md group-hover:flex cursor-pointer"
         >
-          <Eye className="h-2.5 w-2.5" />
+          <Eye className="h-3 w-3" />
         </button>
       )}
     </div>

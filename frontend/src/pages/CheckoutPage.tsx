@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   CheckCircle2,
@@ -48,17 +49,19 @@ export const CheckoutPage: React.FC = () => {
   if (!selectedShowtime || (selectedSeats.length === 0 && !confirmed)) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <Ticket className="mx-auto h-12 w-12 text-[#E50914]" />
-        <h2 className="mt-4 font-display text-2xl font-bold text-white">No Seats Selected</h2>
-        <p className="mt-2 text-sm text-zinc-400">
-          Please select a movie showing and choose your seats before proceeding to checkout.
-        </p>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-6 rounded-xl bg-[#E50914] px-6 py-3 text-sm font-semibold text-white hover:bg-[#FF4048] cursor-pointer"
-        >
-          Browse Movies
-        </button>
+        <div className="glass-panel rounded-3xl p-10">
+          <Ticket className="mx-auto h-12 w-12 text-[#E50914]" />
+          <h2 className="mt-4 font-display text-2xl font-bold text-white">No Seats Selected</h2>
+          <p className="mt-2 text-sm text-zinc-400">
+            Please select a movie showing and choose your seats before proceeding to checkout.
+          </p>
+          <button
+            onClick={() => navigate('/')}
+            className="mt-6 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white cursor-pointer"
+          >
+            Browse Movies
+          </button>
+        </div>
       </div>
     );
   }
@@ -106,7 +109,11 @@ export const CheckoutPage: React.FC = () => {
   if (confirmed) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="rounded-3xl border border-white/15 bg-[#11131A] p-6 sm:p-10 shadow-2xl">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="glass-panel rounded-3xl p-6 sm:p-10"
+        >
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
               <CheckCircle2 className="h-9 w-9" />
@@ -122,8 +129,7 @@ export const CheckoutPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Ticket Card */}
-          <div className="mt-8 grid grid-cols-1 gap-6 rounded-2xl border border-white/10 bg-[#181B24] p-6 md:grid-cols-3">
+          <div className="glass-card mt-8 grid grid-cols-1 gap-6 rounded-3xl p-6 md:grid-cols-3">
             <div className="md:col-span-2 space-y-4">
               <div>
                 <p className="text-xs uppercase tracking-wider text-zinc-400">Reservation Reference</p>
@@ -154,7 +160,7 @@ export const CheckoutPage: React.FC = () => {
                   {confirmed.seats.map((s) => (
                     <span
                       key={s.seat_code}
-                      className="rounded-lg border border-[#E50914]/40 bg-[#E50914]/15 px-3 py-1 text-xs font-bold text-white"
+                      className="rounded-full border border-[#E50914]/40 bg-[#E50914]/20 px-3.5 py-1 text-xs font-bold text-white"
                     >
                       {s.seat_code} ({s.category_name})
                     </span>
@@ -170,30 +176,32 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* QR Code */}
-            <div className="flex flex-col items-center justify-center rounded-xl bg-white p-4 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-white p-4 text-center">
               <QRCodeSVG value={confirmed.qrPayload} size={156} level="M" />
               <p className="mt-2 font-mono text-xs font-bold text-zinc-900">{confirmed.referenceCode}</p>
             </div>
           </div>
 
-          {/* Actions */}
           <div className="no-print mt-8 flex flex-wrap items-center justify-center gap-4">
-            <button
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => window.print()}
-              className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 cursor-pointer"
+              className="glass-pill flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white hover:bg-white/15 cursor-pointer"
             >
               <Printer className="h-4 w-4" />
               Print / Save Ticket PDF
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => navigate('/my-reservations')}
-              className="rounded-xl bg-[#E50914] px-6 py-3 text-sm font-semibold text-white hover:bg-[#FF4048] cursor-pointer"
+              className="rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-[#E50914]/30 cursor-pointer"
             >
               View My Reservations
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -202,97 +210,99 @@ export const CheckoutPage: React.FC = () => {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <button
         onClick={() => navigate(`/reserve/${selectedShowtime.id}`)}
-        className="mb-6 flex items-center gap-2 text-sm text-zinc-400 hover:text-white cursor-pointer"
+        className="glass-pill mb-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Seat Selection
       </button>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Form */}
         <form
           onSubmit={handleConfirm}
-          className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#11131A] p-6 sm:p-8 shadow-2xl space-y-6"
+          className="glass-panel lg:col-span-7 rounded-3xl p-6 sm:p-8 space-y-6"
         >
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E50914]">Step 3</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">Step 3</p>
             <h1 className="mt-1 font-display text-2xl font-bold text-white">Customer Information &amp; Payment</h1>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Full Name</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Full Name</label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Marco Reyes"
-                className="w-full rounded-xl border border-white/10 bg-[#181B24] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-[#E50914] focus:outline-none"
+                className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500"
               />
               {errors.fullName && <p className="mt-1 text-xs text-[#FF4048]">{errors.fullName}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Email Address</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Email Address</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="marco@example.com"
-                className="w-full rounded-xl border border-white/10 bg-[#181B24] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-[#E50914] focus:outline-none"
+                className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500"
               />
               {errors.email && <p className="mt-1 text-xs text-[#FF4048]">{errors.email}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Contact Number</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Contact Number</label>
               <input
                 type="text"
                 value={contactNumber}
                 onChange={(e) => setContactNumber(e.target.value)}
                 placeholder="+63 917 888 2026"
-                className="w-full rounded-xl border border-white/10 bg-[#181B24] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-[#E50914] focus:outline-none"
+                className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500"
               />
               {errors.contactNumber && <p className="mt-1 text-xs text-[#FF4048]">{errors.contactNumber}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-2">Payment Method</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-2">Payment Method</label>
               <div className="grid grid-cols-3 gap-3">
                 {[
                   { id: 'card', label: 'Credit / Debit Card' },
                   { id: 'gcash', label: 'GCash' },
                   { id: 'maya', label: 'Maya' },
                 ].map((pm) => (
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.96 }}
                     type="button"
                     key={pm.id}
                     onClick={() => setPaymentMethod(pm.id as 'card' | 'gcash' | 'maya')}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-xs font-semibold transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-full border py-3 text-xs font-bold transition cursor-pointer ${
                       paymentMethod === pm.id
-                        ? 'border-[#E50914] bg-[#E50914]/15 text-white'
-                        : 'border-white/10 bg-[#181B24] text-zinc-400 hover:text-white'
+                        ? 'border-[#E50914] bg-[#E50914]/20 text-white shadow-lg shadow-[#E50914]/20'
+                        : 'glass-pill text-zinc-300 hover:text-white'
                     }`}
                   >
                     <CreditCard className="h-3.5 w-3.5" />
                     {pm.label}
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </div>
           </div>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-[#E50914] py-4 text-sm font-bold text-white shadow-xl shadow-[#E50914]/30 transition hover:bg-[#FF4048] disabled:opacity-50 cursor-pointer"
+            className="w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-4 text-sm font-bold text-white shadow-xl shadow-[#E50914]/35 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? 'Confirming Reservation...' : `Confirm Reservation · ₱${totalAmount.toLocaleString()}`}
-          </button>
+          </motion.button>
         </form>
 
-        {/* Review Summary */}
-        <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#181B24] p-6 h-fit">
+        <div className="glass-panel lg:col-span-5 rounded-3xl p-6 h-fit">
           <h2 className="font-display text-lg font-bold text-white border-b border-white/10 pb-3">
             Booking Review
           </h2>
@@ -304,13 +314,13 @@ export const CheckoutPage: React.FC = () => {
             <p className="text-zinc-400">
               {selectedShowtime.screening_date} at {selectedShowtime.start_time}
             </p>
-            <div className="border-t border-white/10 pt-3 space-y-1.5">
+            <div className="border-t border-white/10 pt-3 space-y-2">
               {selectedSeats.map((s) => (
-                <div key={s.id} className="flex justify-between text-xs">
-                  <span className="text-zinc-300">
+                <div key={s.id} className="glass-pill flex justify-between rounded-full px-3.5 py-1.5 text-xs">
+                  <span className="text-zinc-200">
                     Seat {s.seat_code} ({s.category_name})
                   </span>
-                  <span className="text-white font-semibold">₱{s.price}</span>
+                  <span className="text-white font-bold">₱{s.price}</span>
                 </div>
               ))}
             </div>

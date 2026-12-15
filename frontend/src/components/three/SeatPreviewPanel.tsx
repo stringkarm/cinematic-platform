@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Eye, RotateCcw, Check, X, Compass, Ruler } from 'lucide-react';
 import { Seat } from '../../types';
 
@@ -23,7 +24,6 @@ export const SeatPreviewPanel: React.FC<SeatPreviewPanelProps> = ({
 }) => {
   if (!inspectedSeat) return null;
 
-  // Calculate exact 3D distance and viewing angle from seat eye-level to screen center (0, 4.2, -10.5)
   const dx = 0 - inspectedSeat.pos_x;
   const dy = 4.2 - (inspectedSeat.pos_y + 1.05);
   const dz = -10.5 - inspectedSeat.pos_z;
@@ -32,10 +32,14 @@ export const SeatPreviewPanel: React.FC<SeatPreviewPanelProps> = ({
   const horizontalAngleDeg = Math.abs((Math.atan2(dx, Math.abs(dz)) * 180) / Math.PI).toFixed(1);
 
   return (
-    <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-white/15 bg-[#11131A]/90 p-4 shadow-2xl backdrop-blur-xl">
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      className="glass-panel pointer-events-auto w-full max-w-sm rounded-3xl p-5"
+    >
       <div className="flex items-start justify-between border-b border-white/10 pb-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E50914]">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF4048]">
             {isPreviewActive ? 'Live Seat Perspective Active' : 'View From This Seat'}
           </p>
           <h3 className="mt-0.5 font-display text-lg font-bold text-white">
@@ -44,68 +48,74 @@ export const SeatPreviewPanel: React.FC<SeatPreviewPanelProps> = ({
         </div>
         <button
           onClick={onClose}
-          className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          className="glass-pill rounded-full p-1.5 text-zinc-300 hover:text-white cursor-pointer"
           title="Close preview panel"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
-        <div className="rounded-xl border border-white/10 bg-[#181B24] p-2.5">
+      <div className="mt-3.5 grid grid-cols-2 gap-2.5 text-xs">
+        <div className="glass-card rounded-2xl p-3">
           <p className="text-zinc-400">Row / Seat</p>
-          <p className="mt-0.5 font-semibold text-white">
+          <p className="mt-0.5 font-bold text-white">
             Row {inspectedSeat.row_label} · #{inspectedSeat.seat_number}
           </p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#181B24] p-2.5">
+        <div className="glass-card rounded-2xl p-3">
           <p className="text-zinc-400">Category</p>
-          <p className="mt-0.5 font-semibold text-[#D6A84F]">
+          <p className="mt-0.5 font-bold text-[#D6A84F]">
             {inspectedSeat.category_name} (₱{inspectedSeat.price})
           </p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#181B24] p-2.5">
+        <div className="glass-card rounded-2xl p-3">
           <p className="flex items-center gap-1 text-zinc-400">
             <Ruler className="h-3 w-3 text-[#E50914]" /> Distance
           </p>
-          <p className="mt-0.5 font-semibold text-white">{distanceMeters} m from screen</p>
+          <p className="mt-0.5 font-bold text-white">{distanceMeters} m from screen</p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#181B24] p-2.5">
+        <div className="glass-card rounded-2xl p-3">
           <p className="flex items-center gap-1 text-zinc-400">
             <Compass className="h-3 w-3 text-[#E50914]" /> Viewing Angle
           </p>
-          <p className="mt-0.5 font-semibold text-white">{horizontalAngleDeg}° off-center</p>
+          <p className="mt-0.5 font-bold text-white">{horizontalAngleDeg}° off-center</p>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-4 flex flex-col gap-2.5">
         {!isPreviewActive ? (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             onClick={onPreviewSeat}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 border border-white/20 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer"
+            className="glass-pill flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
           >
             <Eye className="h-4 w-4 text-[#FF4048]" />
             Preview This Seat (3D Camera)
-          </button>
+          </motion.button>
         ) : (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             onClick={onReturnToTheater}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 border border-white/20 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer"
+            className="glass-pill flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
           >
             <RotateCcw className="h-4 w-4 text-sky-400" />
             Return to Theater View
-          </button>
+          </motion.button>
         )}
 
-        <button
+        <motion.button
+          whileHover={inspectedSeat.status === 'available' ? { scale: 1.02 } : undefined}
+          whileTap={inspectedSeat.status === 'available' ? { scale: 0.97 } : undefined}
           disabled={inspectedSeat.status !== 'available'}
           onClick={onToggleSelect}
-          className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ${
+          className={`flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold transition ${
             inspectedSeat.status !== 'available'
-              ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+              ? 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'
               : isSelected
-                ? 'border border-[#E50914] bg-[#E50914]/20 text-white hover:bg-[#E50914]/30 cursor-pointer'
-                : 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/25 hover:bg-[#FF4048] cursor-pointer'
+                ? 'border border-[#E50914] bg-[#E50914]/25 text-white hover:bg-[#E50914]/35 cursor-pointer'
+                : 'bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-lg shadow-[#E50914]/30 cursor-pointer'
           }`}
         >
           <Check className="h-4 w-4" />
@@ -114,8 +124,8 @@ export const SeatPreviewPanel: React.FC<SeatPreviewPanelProps> = ({
             : isSelected
               ? 'Deselect This Seat'
               : 'Select This Seat'}
-        </button>
+        </motion.button>
       </div>
-    </div>
+    </motion.div>
   );
 };

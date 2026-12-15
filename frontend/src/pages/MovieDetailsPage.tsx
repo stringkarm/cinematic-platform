@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Calendar,
@@ -67,7 +68,6 @@ export const MovieDetailsPage: React.FC = () => {
     });
   }, [showtimes, selectedDate, selectedBranchId]);
 
-  // Group filtered showtimes by branch
   const groupedByBranch = useMemo(() => {
     const map = new Map<number, { branchName: string; branchCity: string; items: Showtime[] }>();
     for (const s of filteredShowtimes) {
@@ -82,44 +82,42 @@ export const MovieDetailsPage: React.FC = () => {
   if (loadingMovie || !movie) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16">
-        <div className="h-96 animate-pulse rounded-2xl bg-[#181B24]" />
+        <div className="glass-card h-96 animate-pulse rounded-3xl" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#08090D] pb-20">
+    <div className="min-h-screen pb-20">
       {/* Backdrop Header */}
-      <div className="relative h-[42vh] min-h-[320px] w-full overflow-hidden">
+      <div className="relative -mt-16 h-[46vh] min-h-[340px] w-full overflow-hidden">
         <img src={movie.backdrop_url} alt={movie.title} className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-[#08090D]/70 to-[#08090D]/30" />
-        <div className="absolute top-6 left-4 sm:left-8">
-          <button
+        <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-[#08090D]/65 to-[#08090D]/30" />
+        <div className="absolute top-24 left-4 sm:left-8">
+          <motion.button
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-4 py-2 text-sm font-medium text-white backdrop-blur-md hover:bg-black/80 cursor-pointer"
+            className="glass-pill flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Movies
-          </button>
+          </motion.button>
         </div>
       </div>
 
       {/* Movie Info + Poster */}
       <div className="mx-auto -mt-36 max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="flex flex-col gap-8 lg:flex-row">
-          {/* Poster */}
-          <div className="w-56 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[#181B24] shadow-2xl mx-auto lg:mx-0">
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col gap-8 lg:flex-row">
+          <div className="w-56 shrink-0 overflow-hidden rounded-3xl border border-white/15 bg-[#181B24] shadow-2xl mx-auto lg:mx-0">
             <img src={movie.poster_url} alt={movie.title} className="aspect-[2/3] w-full object-cover" />
           </div>
 
-          {/* Details */}
-          <div className="flex-1 pt-2">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-              <span className="rounded-md bg-[#E50914] px-2.5 py-1 text-white">{movie.age_rating}</span>
-              <span className="rounded-md border border-white/15 bg-[#181B24] px-2.5 py-1 text-zinc-200">
-                {movie.genre}
-              </span>
-              <span className="flex items-center gap-1 rounded-md border border-[#D6A84F]/40 bg-[#D6A84F]/10 px-2.5 py-1 text-[#D6A84F]">
+          <div className="flex-1 pt-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span className="rounded-full bg-[#E50914] px-3.5 py-1 text-white">{movie.age_rating}</span>
+              <span className="glass-pill rounded-full px-3.5 py-1 text-zinc-200">{movie.genre}</span>
+              <span className="glass-pill flex items-center gap-1 rounded-full px-3.5 py-1 text-[#D6A84F]">
                 <Star className="h-3.5 w-3.5 fill-[#D6A84F]" />
                 {movie.rating} / 10
               </span>
@@ -129,7 +127,7 @@ export const MovieDetailsPage: React.FC = () => {
               {movie.title}
             </h1>
 
-            <div className="mt-4 flex flex-wrap gap-6 text-sm text-zinc-300">
+            <div className="mt-4 flex flex-wrap gap-5 text-sm text-zinc-300">
               <span className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-[#E50914]" />
                 {movie.duration_minutes} minutes
@@ -150,35 +148,36 @@ export const MovieDetailsPage: React.FC = () => {
             </div>
 
             <div className="mt-6">
-              <button
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => setTrailerOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
+                className="glass-pill inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
               >
                 <Play className="h-4 w-4 fill-white" />
                 Watch Official Trailer
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>
 
         {/* Showtime Selection */}
-        <div className="mt-14 rounded-2xl border border-white/10 bg-[#11131A] p-6 sm:p-8 shadow-2xl">
+        <div className="glass-panel mt-10 rounded-3xl p-6 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E50914]">Step 1</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">Step 1</p>
               <h2 className="mt-1 font-display text-2xl font-bold text-white">
                 Select Cinema, Date &amp; Screening Time
               </h2>
             </div>
 
-            {/* Branch Filter */}
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setSelectedBranchId('all')}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                   selectedBranchId === 'all'
-                    ? 'bg-[#E50914] text-white'
-                    : 'border border-white/10 bg-[#181B24] text-zinc-300 hover:text-white'
+                    ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
+                    : 'glass-pill text-zinc-300 hover:text-white'
                 }`}
               >
                 All Branches
@@ -187,10 +186,10 @@ export const MovieDetailsPage: React.FC = () => {
                 <button
                   key={b.id}
                   onClick={() => setSelectedBranchId(b.id)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                     selectedBranchId === b.id
-                      ? 'bg-[#E50914] text-white'
-                      : 'border border-white/10 bg-[#181B24] text-zinc-300 hover:text-white'
+                      ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
+                      : 'glass-pill text-zinc-300 hover:text-white'
                   }`}
                 >
                   {b.name.replace('CINEMATIC ', '')}
@@ -210,21 +209,23 @@ export const MovieDetailsPage: React.FC = () => {
                 const { weekday, label } = formatReadableDate(dateStr);
                 const active = selectedDate === dateStr;
                 return (
-                  <button
+                  <motion.button
                     key={dateStr}
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => {
                       setSelectedDate(dateStr);
                       setSelectedShowtime(null);
                     }}
-                    className={`min-w-[160px] rounded-xl border px-4 py-3 text-left transition cursor-pointer ${
+                    className={`min-w-[165px] rounded-2xl border px-4 py-3 text-left transition cursor-pointer ${
                       active
-                        ? 'border-[#E50914] bg-[#E50914]/15 text-white shadow-lg shadow-[#E50914]/15'
-                        : 'border-white/10 bg-[#181B24] text-zinc-300 hover:border-white/25'
+                        ? 'border-[#E50914] bg-[#E50914]/20 text-white shadow-lg shadow-[#E50914]/20'
+                        : 'glass-pill text-zinc-300 hover:border-white/30'
                     }`}
                   >
                     <p className="text-xs font-medium text-zinc-400">{weekday}</p>
                     <p className="mt-0.5 font-display text-sm font-bold">{label}</p>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -233,14 +234,14 @@ export const MovieDetailsPage: React.FC = () => {
           {/* Showtimes by Branch */}
           <div className="mt-8 space-y-6">
             {loadingShowtimes ? (
-              <div className="h-32 animate-pulse rounded-xl bg-[#181B24]" />
+              <div className="glass-card h-32 animate-pulse rounded-3xl" />
             ) : groupedByBranch.length === 0 ? (
-              <div className="rounded-xl border border-white/10 bg-[#181B24] p-8 text-center text-zinc-400">
+              <div className="glass-card rounded-3xl p-8 text-center text-zinc-400">
                 No screenings scheduled for this date and branch. Try another date or branch.
               </div>
             ) : (
               groupedByBranch.map(([branchId, group]) => (
-                <div key={branchId} className="rounded-xl border border-white/10 bg-[#181B24]/70 p-5">
+                <div key={branchId} className="glass-card rounded-3xl p-5 sm:p-6">
                   <div className="mb-4 flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-[#E50914]" />
                     <h3 className="font-display text-lg font-bold text-white">{group.branchName}</h3>
@@ -255,40 +256,42 @@ export const MovieDetailsPage: React.FC = () => {
                       const isSelected = selectedShowtime?.id === st.id;
 
                       return (
-                        <button
+                        <motion.button
                           key={st.id}
+                          whileHover={available > 0 ? { scale: 1.04 } : undefined}
+                          whileTap={available > 0 ? { scale: 0.96 } : undefined}
                           disabled={available === 0}
                           onClick={() => setSelectedShowtime(st)}
-                          className={`relative flex flex-col items-start rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                          className={`relative flex flex-col items-start rounded-2xl border p-4 text-left transition ${
                             available === 0
-                              ? 'border-white/5 bg-zinc-900/50 opacity-50 cursor-not-allowed'
+                              ? 'border-white/5 bg-zinc-900/40 opacity-45 cursor-not-allowed'
                               : isSelected
-                                ? 'border-[#E50914] bg-[#E50914]/20 shadow-lg shadow-[#E50914]/20'
-                                : 'border-white/10 bg-[#11131A] hover:border-white/30'
+                                ? 'border-[#E50914] bg-[#E50914]/25 shadow-xl shadow-[#E50914]/25 cursor-pointer'
+                                : 'glass-pill hover:border-white/35 cursor-pointer'
                           }`}
                         >
                           <div className="flex w-full items-center justify-between">
                             <span className="font-display text-lg font-bold text-white">{st.start_time}</span>
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                                 st.format === 'IMAX'
-                                  ? 'bg-[#D6A84F]/20 text-[#D6A84F]'
+                                  ? 'bg-[#D6A84F]/25 text-[#D6A84F]'
                                   : st.format === '3D'
-                                    ? 'bg-sky-500/20 text-sky-400'
-                                    : 'bg-zinc-700/60 text-zinc-200'
+                                    ? 'bg-sky-500/25 text-sky-300'
+                                    : 'bg-white/10 text-zinc-200'
                               }`}
                             >
                               {st.format}
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-zinc-400">Theater {st.theater_number}</p>
-                          <p className="mt-1.5 text-[11px] font-medium text-emerald-400">
+                          <p className="mt-1.5 text-[11px] font-semibold text-emerald-400">
                             {available} / {total} seats left
                           </p>
                           {isSelected && (
                             <CheckCircle2 className="absolute -top-2 -right-2 h-5 w-5 fill-[#E50914] text-white" />
                           )}
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -312,22 +315,24 @@ export const MovieDetailsPage: React.FC = () => {
                 'Please select a screening time above to enter the 3D Cinema Theater.'
               )}
             </div>
-            <button
+            <motion.button
+              whileHover={selectedShowtime ? { scale: 1.03 } : undefined}
+              whileTap={selectedShowtime ? { scale: 0.96 } : undefined}
               disabled={!selectedShowtime}
               onClick={() => {
                 if (selectedShowtime) {
                   navigate(`/reserve/${selectedShowtime.id}`);
                 }
               }}
-              className={`flex items-center gap-2.5 rounded-xl px-7 py-3.5 text-sm font-semibold transition ${
+              className={`flex items-center gap-2.5 rounded-full px-8 py-3.5 text-sm font-bold transition ${
                 selectedShowtime
-                  ? 'bg-[#E50914] text-white shadow-xl shadow-[#E50914]/30 hover:bg-[#FF4048] cursor-pointer'
-                  : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                  ? 'bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-xl shadow-[#E50914]/35 cursor-pointer'
+                  : 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'
               }`}
             >
               <Sparkles className="h-4 w-4" />
               Enter 3D Theater &amp; Select Seats
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>
