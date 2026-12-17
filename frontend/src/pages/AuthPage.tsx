@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Film, Shield, User as UserIcon } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useReservationStore } from '../store/useReservationStore';
@@ -59,12 +59,13 @@ export const AuthPage: React.FC = () => {
   return (
     <div className="flex min-h-[85vh] items-center justify-center px-4 py-12">
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-panel w-full max-w-md rounded-3xl p-8"
+        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+        className="glass-panel w-full max-w-md rounded-[2.25rem] p-8"
       >
-        <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#E50914] to-[#99060D] text-white shadow-xl shadow-[#E50914]/35">
+        <div className="relative z-10 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E50914] to-[#99060D] text-white shadow-xl shadow-[#E50914]/40 ring-1 ring-white/20">
             <Film className="h-6 w-6" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-white">
@@ -73,33 +74,68 @@ export const AuthPage: React.FC = () => {
           <p className="mt-1 text-xs text-zinc-400">
             Access your 3D seat bookings, QR tickets, and cinema perks
           </p>
+
+          {/* Interactive sliding pill switcher */}
+          <div className="glass-pill mx-auto mt-5 inline-grid grid-cols-2 rounded-full p-1">
+            {(['login', 'register'] as const).map((m) => {
+              const active = mode === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  className={`relative rounded-full px-5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    active ? 'text-white' : 'text-zinc-300 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="auth-mode-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-md shadow-[#E50914]/35"
+                    />
+                  )}
+                  <span className="relative z-10">{m === 'login' ? 'Sign In' : 'Create Account'}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {mode === 'register' && (
-            <>
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Contact Number</label>
-                <input
-                  type="text"
-                  value={contactNumber}
-                  onChange={(e) => setContactNumber(e.target.value)}
-                  placeholder="+63 917 000 0000"
-                  className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white"
-                />
-              </div>
-            </>
-          )}
+        <form onSubmit={handleSubmit} className="relative z-10 mt-6 space-y-4">
+          <AnimatePresence initial={false}>
+            {mode === 'register' && (
+              <motion.div
+                key="register-fields"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-4 overflow-hidden"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Contact Number</label>
+                  <input
+                    type="text"
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value)}
+                    placeholder="+63 917 000 0000"
+                    className="glass-input w-full rounded-2xl px-4 py-3 text-sm text-white"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Email Address</label>
@@ -124,11 +160,12 @@ export const AuthPage: React.FC = () => {
           </div>
 
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.02, y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 20 }}
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-3.5 text-sm font-bold text-white shadow-lg shadow-[#E50914]/30 disabled:opacity-50 cursor-pointer"
+            className="btn-glow w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-3.5 text-sm font-bold text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
           </motion.button>

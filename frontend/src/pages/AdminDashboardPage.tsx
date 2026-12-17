@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart3,
   Film,
@@ -16,6 +16,7 @@ import {
 import { apiFetch } from '../api/client';
 import { CinemaBranch, Movie, Reservation, SeatCategory } from '../types';
 import { useReservationStore } from '../store/useReservationStore';
+import { Reveal, TiltCard } from '../components/MotionFX';
 
 interface AnalyticsData {
   totalReservations: number;
@@ -97,12 +98,14 @@ export const AdminDashboardPage: React.FC = () => {
   if (user?.role !== 'admin') {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <div className="glass-panel rounded-3xl p-10">
-          <h2 className="font-display text-2xl font-bold text-white">Staff Access Required</h2>
-          <p className="mt-2 text-sm text-zinc-400">
-            Please sign in with the Staff Admin account to manage movies, theaters, showtimes, and reservations.
-          </p>
-        </div>
+        <Reveal>
+          <div className="glass-panel rounded-[2rem] p-10">
+            <h2 className="font-display text-2xl font-bold text-white">Staff Access Required</h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Please sign in with the Staff Admin account to manage movies, theaters, showtimes, and reservations.
+            </p>
+          </div>
+        </Reveal>
       </div>
     );
   }
@@ -182,13 +185,14 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="glass-panel mb-8 flex flex-col gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <Reveal>
+      <div className="glass-panel mb-8 flex flex-col gap-4 rounded-[2rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative z-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D6A84F]">Staff Operations</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-white">Cinema Admin Dashboard</h1>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="glass-pill relative z-10 flex flex-wrap gap-1 rounded-full p-1">
           {[
             { id: 'analytics', label: 'Analytics', icon: BarChart3 },
             { id: 'movies', label: 'Movies', icon: Film },
@@ -197,53 +201,68 @@ export const AdminDashboardPage: React.FC = () => {
             { id: 'cinemas', label: 'Cinemas & Pricing', icon: Building2 },
           ].map((tab) => {
             const Icon = tab.icon;
+            const active = activeTab === tab.id;
             return (
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
+              <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
-                    : 'glass-pill text-zinc-300 hover:text-white'
+                className={`relative flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  active ? 'text-white' : 'text-zinc-300 hover:text-white'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </motion.button>
+                {active && (
+                  <motion.span
+                    layoutId="admin-active-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-lg shadow-[#E50914]/35"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  <Icon className="h-3.5 w-3.5" />
+                  {tab.label}
+                </span>
+              </button>
             );
           })}
         </div>
       </div>
+      </Reveal>
 
+      <AnimatePresence mode="wait">
       {activeTab === 'analytics' && analytics && (
-        <div className="space-y-8">
+        <motion.div
+          key="tab-analytics"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          className="space-y-8"
+        >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="glass-card rounded-3xl p-6">
-              <p className="text-xs text-zinc-400">Total Revenue</p>
-              <p className="mt-2 font-display text-3xl font-bold text-[#D6A84F]">
+            <TiltCard delay={0} max={5} className="glass-card rounded-[2rem] p-6">
+              <p className="relative z-10 text-xs text-zinc-400">Total Revenue</p>
+              <p className="relative z-10 mt-2 font-display text-3xl font-bold text-[#D6A84F]">
                 ₱{analytics.totalRevenue.toLocaleString()}
               </p>
-            </div>
-            <div className="glass-card rounded-3xl p-6">
-              <p className="text-xs text-zinc-400">Confirmed Reservations</p>
-              <p className="mt-2 font-display text-3xl font-bold text-white">{analytics.totalReservations}</p>
-            </div>
-            <div className="glass-card rounded-3xl p-6">
-              <p className="text-xs text-zinc-400">Occupied Seats</p>
-              <p className="mt-2 font-display text-3xl font-bold text-[#FF4048]">{analytics.occupiedSeats}</p>
-            </div>
-            <div className="glass-card rounded-3xl p-6">
-              <p className="text-xs text-zinc-400">Available Seats (All Showtimes)</p>
-              <p className="mt-2 font-display text-3xl font-bold text-emerald-400">
+            </TiltCard>
+            <TiltCard delay={0.05} max={5} className="glass-card rounded-[2rem] p-6">
+              <p className="relative z-10 text-xs text-zinc-400">Confirmed Reservations</p>
+              <p className="relative z-10 mt-2 font-display text-3xl font-bold text-white">{analytics.totalReservations}</p>
+            </TiltCard>
+            <TiltCard delay={0.1} max={5} className="glass-card rounded-[2rem] p-6">
+              <p className="relative z-10 text-xs text-zinc-400">Occupied Seats</p>
+              <p className="relative z-10 mt-2 font-display text-3xl font-bold text-[#FF4048]">{analytics.occupiedSeats}</p>
+            </TiltCard>
+            <TiltCard delay={0.15} max={5} className="glass-card rounded-[2rem] p-6">
+              <p className="relative z-10 text-xs text-zinc-400">Available Seats (All Showtimes)</p>
+              <p className="relative z-10 mt-2 font-display text-3xl font-bold text-emerald-400">
                 {analytics.availableSeats.toLocaleString()}
               </p>
-            </div>
+            </TiltCard>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="glass-panel rounded-3xl p-6">
+            <div className="glass-panel rounded-[2rem] p-6">
               <h3 className="font-display text-lg font-bold text-white mb-4">Popular Movies</h3>
               <div className="space-y-3">
                 {analytics.popularMovies.map((m) => (
@@ -257,7 +276,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="glass-panel rounded-3xl p-6">
+            <div className="glass-panel rounded-[2rem] p-6">
               <h3 className="font-display text-lg font-bold text-white mb-4">Top Cinema Schedules</h3>
               <div className="space-y-3">
                 {analytics.popularSchedules.map((s) => (
@@ -276,12 +295,19 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {activeTab === 'movies' && (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <form onSubmit={handleCreateMovie} className="glass-panel lg:col-span-5 space-y-3.5 rounded-3xl p-6">
+        <motion.div
+          key="tab-movies"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          className="grid grid-cols-1 gap-8 lg:grid-cols-12"
+        >
+          <form onSubmit={handleCreateMovie} className="glass-panel lg:col-span-5 space-y-3.5 rounded-[2rem] p-6">
             <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
               <Plus className="h-4 w-4 text-[#E50914]" /> Add New Movie
             </h3>
@@ -342,10 +368,11 @@ export const AdminDashboardPage: React.FC = () => {
               className="glass-input w-full rounded-2xl px-4 py-2.5 text-sm text-white"
             />
             <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.02, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
               type="submit"
-              className="w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-3 text-sm font-bold text-white cursor-pointer"
+              className="btn-glow w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-3 text-sm font-bold text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer"
             >
               Publish Movie
             </motion.button>
@@ -353,7 +380,7 @@ export const AdminDashboardPage: React.FC = () => {
 
           <div className="lg:col-span-7 space-y-3">
             {movies.map((m) => (
-              <div key={m.id} className="glass-card flex items-center justify-between rounded-3xl p-4">
+              <div key={m.id} className="glass-card flex items-center justify-between rounded-[2rem] p-4">
                 <div className="flex items-center gap-3.5">
                   <img src={m.poster_url} alt={m.title} className="h-16 w-12 rounded-2xl object-cover" />
                   <div>
@@ -373,11 +400,19 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {activeTab === 'showtimes' && (
-        <form onSubmit={handleCreateShowtime} className="glass-panel max-w-2xl space-y-4 rounded-3xl p-6 sm:p-8">
+        <motion.form
+          key="tab-showtimes"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          onSubmit={handleCreateShowtime}
+          className="glass-panel max-w-2xl space-y-4 rounded-[2rem] p-6 sm:p-8"
+        >
           <h3 className="font-display text-lg font-bold text-white">
             Schedule Screening (With Overlap Protection)
           </h3>
@@ -452,19 +487,27 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.02, y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 20 }}
             type="submit"
-            className="rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white cursor-pointer"
+            className="btn-glow rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer"
           >
             Create Showtime
           </motion.button>
-        </form>
+        </motion.form>
       )}
 
       {activeTab === 'reservations' && (
-        <div className="space-y-6">
-          <form onSubmit={handleVerifyQr} className="glass-panel flex flex-col sm:flex-row gap-3 rounded-3xl p-5">
+        <motion.div
+          key="tab-reservations"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          className="space-y-6"
+        >
+          <form onSubmit={handleVerifyQr} className="glass-panel flex flex-col sm:flex-row gap-3 rounded-[2rem] p-5">
             <div className="relative flex-1">
               <QrCode className="absolute left-4 top-3 h-4 w-4 text-[#D6A84F]" />
               <input
@@ -475,17 +518,18 @@ export const AdminDashboardPage: React.FC = () => {
               />
             </div>
             <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.03, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
               type="submit"
-              className="rounded-full bg-[#D6A84F] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#e7be6a] cursor-pointer"
+              className="btn-glow rounded-full bg-[#D6A84F] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#e7be6a] cursor-pointer"
             >
               Verify Ticket
             </motion.button>
           </form>
 
           {verifiedRes && (
-            <div className="rounded-3xl border border-emerald-500/40 bg-emerald-500/15 p-5 text-sm backdrop-blur-xl">
+            <div className="rounded-[2rem] border border-emerald-500/40 bg-emerald-500/15 p-5 text-sm backdrop-blur-xl">
               <p className="font-bold text-emerald-300">
                 VALID TICKET: {verifiedRes.reference_code} · {verifiedRes.customer_name}
               </p>
@@ -508,7 +552,7 @@ export const AdminDashboardPage: React.FC = () => {
 
           <div className="space-y-3">
             {adminReservations.map((r) => (
-              <div key={r.id} className="glass-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl p-5 text-sm">
+              <div key={r.id} className="glass-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[2rem] p-5 text-sm">
                 <div>
                   <p className="font-mono text-xs font-bold text-[#FF4048]">
                     {r.reference_code} · <span className="uppercase">{r.status}</span>
@@ -539,12 +583,19 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {activeTab === 'cinemas' && (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="glass-panel rounded-3xl p-6">
+        <motion.div
+          key="tab-cinemas"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          className="grid grid-cols-1 gap-8 lg:grid-cols-2"
+        >
+          <div className="glass-panel rounded-[2rem] p-6">
             <h3 className="font-display text-lg font-bold text-white mb-4">Seat Category Pricing</h3>
             <div className="space-y-3">
               {seatCategories.map((cat) => (
@@ -573,7 +624,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="glass-panel rounded-3xl p-6">
+          <div className="glass-panel rounded-[2rem] p-6">
             <h3 className="font-display text-lg font-bold text-white mb-4">Cinema Branches &amp; Theaters</h3>
             <div className="space-y-4">
               {branches.map((b) => (
@@ -591,8 +642,9 @@ export const AdminDashboardPage: React.FC = () => {
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

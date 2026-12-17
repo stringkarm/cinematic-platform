@@ -16,6 +16,7 @@ import {
 import { useReservationStore } from '../store/useReservationStore';
 import { BOOKING_FEE } from '../components/ReservationSummary';
 import { apiFetch } from '../api/client';
+import { Reveal } from '../components/MotionFX';
 
 const customerSchema = z.object({
   fullName: z.string().min(2, 'Please enter your full name'),
@@ -49,19 +50,21 @@ export const CheckoutPage: React.FC = () => {
   if (!selectedShowtime || (selectedSeats.length === 0 && !confirmed)) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <div className="glass-panel rounded-3xl p-10">
-          <Ticket className="mx-auto h-12 w-12 text-[#E50914]" />
-          <h2 className="mt-4 font-display text-2xl font-bold text-white">No Seats Selected</h2>
-          <p className="mt-2 text-sm text-zinc-400">
-            Please select a movie showing and choose your seats before proceeding to checkout.
-          </p>
-          <button
-            onClick={() => navigate('/')}
-            className="mt-6 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white cursor-pointer"
-          >
-            Browse Movies
-          </button>
-        </div>
+        <Reveal>
+          <div className="glass-panel rounded-[2rem] p-10">
+            <Ticket className="mx-auto h-12 w-12 text-[#E50914]" />
+            <h2 className="mt-4 font-display text-2xl font-bold text-white">No Seats Selected</h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Please select a movie showing and choose your seats before proceeding to checkout.
+            </p>
+            <button
+              onClick={() => navigate('/')}
+              className="btn-glow mt-6 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer"
+            >
+              Browse Movies
+            </button>
+          </div>
+        </Reveal>
       </div>
     );
   }
@@ -110,9 +113,10 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="glass-panel rounded-3xl p-6 sm:p-10"
+          initial={{ opacity: 0, scale: 0.94, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+          className="glass-panel rounded-[2rem] p-6 sm:p-10"
         >
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
@@ -129,7 +133,7 @@ export const CheckoutPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="glass-card mt-8 grid grid-cols-1 gap-6 rounded-3xl p-6 md:grid-cols-3">
+          <div className="glass-card mt-8 grid grid-cols-1 gap-6 rounded-[2rem] p-6 md:grid-cols-3">
             <div className="md:col-span-2 space-y-4">
               <div>
                 <p className="text-xs uppercase tracking-wider text-zinc-400">Reservation Reference</p>
@@ -193,10 +197,11 @@ export const CheckoutPage: React.FC = () => {
               Print / Save Ticket PDF
             </motion.button>
             <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.03, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
               onClick={() => navigate('/my-reservations')}
-              className="rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-[#E50914]/30 cursor-pointer"
+              className="btn-glow rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer"
             >
               View My Reservations
             </motion.button>
@@ -216,10 +221,11 @@ export const CheckoutPage: React.FC = () => {
         Back to Seat Selection
       </button>
 
+      <Reveal>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <form
           onSubmit={handleConfirm}
-          className="glass-panel lg:col-span-7 rounded-3xl p-6 sm:p-8 space-y-6"
+          className="glass-panel lg:col-span-7 rounded-[2rem] p-6 sm:p-8 space-y-6"
         >
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">Step 3</p>
@@ -270,39 +276,53 @@ export const CheckoutPage: React.FC = () => {
                   { id: 'card', label: 'Credit / Debit Card' },
                   { id: 'gcash', label: 'GCash' },
                   { id: 'maya', label: 'Maya' },
-                ].map((pm) => (
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
-                    key={pm.id}
-                    onClick={() => setPaymentMethod(pm.id as 'card' | 'gcash' | 'maya')}
-                    className={`flex items-center justify-center gap-2 rounded-full border py-3 text-xs font-bold transition cursor-pointer ${
-                      paymentMethod === pm.id
-                        ? 'border-[#E50914] bg-[#E50914]/20 text-white shadow-lg shadow-[#E50914]/20'
-                        : 'glass-pill text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    <CreditCard className="h-3.5 w-3.5" />
-                    {pm.label}
-                  </motion.button>
-                ))}
+                ].map((pm) => {
+                  const active = paymentMethod === pm.id;
+                  return (
+                    <motion.button
+                      whileHover={{ scale: 1.03, y: -1 }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                      type="button"
+                      key={pm.id}
+                      onClick={() => setPaymentMethod(pm.id as 'card' | 'gcash' | 'maya')}
+                      className={`relative flex items-center justify-center gap-2 rounded-full border py-3 text-xs font-bold transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#E50914] text-white shadow-[0_10px_24px_-6px_rgba(229,9,20,0.45)]'
+                          : 'glass-pill text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="payment-method-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-full bg-[#E50914]/25 ring-1 ring-white/20"
+                        />
+                      )}
+                      <span className="relative z-10 flex items-center gap-2">
+                        <CreditCard className="h-3.5 w-3.5" />
+                        {pm.label}
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.02, y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 20 }}
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-4 text-sm font-bold text-white shadow-xl shadow-[#E50914]/35 disabled:opacity-50 cursor-pointer"
+            className="btn-glow w-full rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] py-4 text-sm font-bold text-white shadow-xl shadow-[#E50914]/40 ring-1 ring-white/20 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? 'Confirming Reservation...' : `Confirm Reservation · ₱${totalAmount.toLocaleString()}`}
           </motion.button>
         </form>
 
-        <div className="glass-panel lg:col-span-5 rounded-3xl p-6 h-fit">
+        <div className="glass-panel lg:col-span-5 rounded-[2rem] p-6 h-fit">
           <h2 className="font-display text-lg font-bold text-white border-b border-white/10 pb-3">
             Booking Review
           </h2>
@@ -341,6 +361,7 @@ export const CheckoutPage: React.FC = () => {
           </div>
         </div>
       </div>
+      </Reveal>
     </div>
   );
 };

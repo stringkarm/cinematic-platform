@@ -28,17 +28,36 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
   const rows = Array.from(rowsMap.entries());
 
   return (
-    <div className="glass-panel flex flex-col items-center justify-center rounded-3xl p-6 sm:p-8 overflow-x-auto">
-      {/* Curved Screen */}
-      <div className="mb-10 w-full max-w-xl text-center">
-        <div className="mx-auto h-3 w-4/5 rounded-full bg-gradient-to-r from-sky-400/20 via-sky-300 to-sky-400/20 shadow-[0_0_28px_rgba(56,189,248,0.5)]" />
-        <p className="mt-2.5 text-[11px] font-bold uppercase tracking-[0.35em] text-zinc-400">
+    <div className="glass-panel flex flex-col items-center justify-center rounded-[2rem] p-6 sm:p-8 overflow-x-auto">
+      {/* Curved Screen with Atmospheric Light Cone */}
+      <div className="relative z-10 mb-10 w-full max-w-xl text-center">
+        <div className="relative mx-auto w-4/5">
+          <svg viewBox="0 0 400 28" className="w-full overflow-visible" aria-hidden="true">
+            <defs>
+              <linearGradient id="screenArc" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(56, 189, 248, 0.15)" />
+                <stop offset="50%" stopColor="rgba(186, 230, 253, 0.95)" />
+                <stop offset="100%" stopColor="rgba(56, 189, 248, 0.15)" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 10 20 Q 200 2 390 20"
+              fill="none"
+              stroke="url(#screenArc)"
+              strokeWidth="5"
+              strokeLinecap="round"
+              style={{ filter: 'drop-shadow(0 0 12px rgba(56, 189, 248, 0.65))' }}
+            />
+          </svg>
+          <div className="pointer-events-none mx-auto -mt-2 h-10 w-full bg-gradient-to-b from-sky-400/20 to-transparent blur-xl" />
+        </div>
+        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.35em] text-zinc-400">
           Projection Screen
         </p>
       </div>
 
       {/* Seat Rows */}
-      <div className="space-y-3">
+      <div className="relative z-10 space-y-3">
         {rows.map(([rowLabel, rowSeats]) => {
           const half = Math.ceil(rowSeats.length / 2);
           const leftSeats = rowSeats.slice(0, half);
@@ -115,7 +134,7 @@ const SeatButton2D: React.FC<SeatButton2DProps> = ({
   } else if (isHeld) {
     colorClasses = 'bg-amber-500/20 border-amber-500/50 text-amber-300 cursor-not-allowed';
   } else if (isSelected) {
-    colorClasses = 'bg-[#E50914] border-[#FF4048] text-white shadow-lg shadow-[#E50914]/40';
+    colorClasses = 'bg-[#E50914] border-[#FF4048] text-white shadow-[0_0_22px_rgba(229,9,20,0.65)] ring-1 ring-white/30 animate-pulse';
   } else if (seat.category_name === 'VIP') {
     colorClasses = 'bg-[#D6A84F]/20 border-[#D6A84F]/70 text-[#D6A84F] hover:bg-[#D6A84F]/35';
   } else if (seat.category_name === 'Premium') {
@@ -128,12 +147,13 @@ const SeatButton2D: React.FC<SeatButton2DProps> = ({
     <div className="group relative">
       <motion.button
         type="button"
-        whileHover={!disabled ? { scale: 1.14, y: -2 } : undefined}
-        whileTap={!disabled ? { scale: 0.92 } : undefined}
+        whileHover={!disabled ? { scale: 1.15, y: -3 } : undefined}
+        whileTap={!disabled ? { scale: 0.9 } : undefined}
+        transition={{ type: 'spring', stiffness: 420, damping: 20 }}
         disabled={disabled}
         onClick={onClick}
         title={`Seat ${seat.seat_code} (${seat.category_name}) - ₱${seat.price}`}
-        className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border text-[11px] font-bold backdrop-blur-sm transition-colors ${colorClasses} ${
+        className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-2xl border text-[11px] font-bold backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] transition-colors ${colorClasses} ${
           isInspected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#11131A]' : ''
         } ${!disabled ? 'cursor-pointer' : ''}`}
       >

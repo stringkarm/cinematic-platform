@@ -37,7 +37,7 @@ export const CameraController: React.FC<CameraControllerProps> = ({ previewSeat,
 
   useFrame((_, delta) => {
     if (!isTransitioning.current) return;
-    const speed = Math.min(1, delta * 4.5);
+    const speed = 1 - Math.exp(-delta * 2.8); // frame-rate independent cinematic easing
 
     camera.position.lerp(desiredPos.current, speed);
     if (controlsRef.current) {
@@ -61,7 +61,9 @@ export const CameraController: React.FC<CameraControllerProps> = ({ previewSeat,
     <OrbitControls
       ref={controlsRef}
       enableDamping
-      dampingFactor={0.07}
+      dampingFactor={0.06}
+      rotateSpeed={0.6}
+      zoomSpeed={0.7}
       minDistance={previewSeat ? 0.5 : 4}
       maxDistance={24}
       maxPolarAngle={Math.PI / 2 - 0.04}

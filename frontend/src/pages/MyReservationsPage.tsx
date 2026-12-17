@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { Calendar, Clock, MapPin, Ticket, Search, XCircle, QrCode } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { Reservation } from '../types';
 import { useReservationStore } from '../store/useReservationStore';
+import { Reveal } from '../components/MotionFX';
 
 export const MyReservationsPage: React.FC = () => {
   const { user, addToast } = useReservationStore();
@@ -43,36 +44,49 @@ export const MyReservationsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="glass-panel flex flex-col gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <Reveal>
+      <div className="glass-panel flex flex-col gap-4 rounded-[2rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative z-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">Tickets &amp; History</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-white">My Reservations</h1>
         </div>
 
-        <div className="glass-pill inline-flex rounded-full p-1">
-          {(['upcoming', 'completed', 'cancelled'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`rounded-full px-5 py-2 text-xs font-bold capitalize transition cursor-pointer ${
-                tab === t ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30' : 'text-zinc-300 hover:text-white'
-              }`}
-            >
-              {t}
-            </button>
-          ))}
+        <div className="glass-pill relative z-10 inline-flex rounded-full p-1">
+          {(['upcoming', 'completed', 'cancelled'] as const).map((t) => {
+            const active = tab === t;
+            return (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`relative rounded-full px-5 py-2 text-xs font-bold capitalize transition-colors cursor-pointer ${
+                  active ? 'text-white' : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="my-reservations-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-lg shadow-[#E50914]/35"
+                  />
+                )}
+                <span className="relative z-10">{t}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
+      </Reveal>
 
       {!user && (
+        <Reveal delay={0.05}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setLookupEmail(guestEmail.trim());
           }}
-          className="glass-panel mt-6 flex flex-col sm:flex-row gap-3 rounded-3xl p-4"
+          className="glass-panel mt-6 flex flex-col sm:flex-row gap-3 rounded-[2rem] p-4"
         >
-          <div className="relative flex-1">
+          <div className="relative z-10 flex-1">
             <Search className="absolute left-4 top-3.5 h-4 w-4 text-zinc-400" />
             <input
               type="email"
@@ -84,21 +98,24 @@ export const MyReservationsPage: React.FC = () => {
             />
           </div>
           <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 20 }}
             type="submit"
-            className="rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-2.5 text-sm font-bold text-white cursor-pointer"
+            className="btn-glow relative z-10 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] px-7 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer"
           >
             Find Reservations
           </motion.button>
         </form>
+        </Reveal>
       )}
 
+      <Reveal delay={0.08}>
       <div className="mt-8 space-y-4">
         {isLoading ? (
-          <div className="glass-card h-44 animate-pulse rounded-3xl" />
+          <div className="glass-card h-44 animate-pulse rounded-[2rem]" />
         ) : filtered.length === 0 ? (
-          <div className="glass-panel rounded-3xl p-12 text-center">
+          <div className="glass-panel rounded-[2rem] p-12 text-center">
             <Ticket className="mx-auto h-10 w-10 text-zinc-500" />
             <p className="mt-3 text-sm text-zinc-400">
               {!user && !lookupEmail
@@ -107,11 +124,17 @@ export const MyReservationsPage: React.FC = () => {
             </p>
           </div>
         ) : (
-          filtered.map((res) => (
+          <AnimatePresence mode="popLayout">
+          {filtered.map((res) => (
             <motion.div
               key={res.id}
-              whileHover={{ y: -3 }}
-              className="glass-card flex flex-col gap-5 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between"
+              layout
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              whileHover={{ y: -4, scale: 1.005 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+              className="glass-card flex flex-col gap-5 rounded-[2rem] p-5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex gap-4">
                 {res.poster_url && (
@@ -193,41 +216,50 @@ export const MyReservationsPage: React.FC = () => {
                 </div>
               </div>
             </motion.div>
-          ))
+          ))}
+          </AnimatePresence>
         )}
       </div>
+      </Reveal>
 
-      {activeQrReservation && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-          onClick={() => setActiveQrReservation(null)}
-        >
+      <AnimatePresence>
+        {activeQrReservation && (
           <motion.div
-            initial={{ scale: 0.94, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="glass-panel w-full max-w-sm rounded-3xl p-6 text-center"
-            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+            onClick={() => setActiveQrReservation(null)}
           >
-            <h3 className="font-display text-lg font-bold text-white">{activeQrReservation.movie_title}</h3>
-            <p className="text-xs text-zinc-400">
-              {activeQrReservation.branch_name} · {activeQrReservation.screening_date} {activeQrReservation.start_time}
-            </p>
-            <div className="my-5 inline-block rounded-3xl bg-white p-4">
-              <QRCodeSVG value={activeQrReservation.qr_payload} size={180} />
-            </div>
-            <p className="font-mono text-sm font-bold text-[#FF4048]">{activeQrReservation.reference_code}</p>
-            <p className="mt-1 text-xs text-zinc-400">
-              Seats: {activeQrReservation.seats.map((s) => s.seat_code).join(', ')}
-            </p>
-            <button
-              onClick={() => setActiveQrReservation(null)}
-              className="glass-pill mt-5 w-full rounded-full py-2.5 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 16 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 16 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+              className="glass-panel w-full max-w-sm rounded-[2rem] p-6 text-center"
+              onClick={(e) => e.stopPropagation()}
             >
-              Close
-            </button>
+              <h3 className="font-display text-lg font-bold text-white">{activeQrReservation.movie_title}</h3>
+              <p className="text-xs text-zinc-400">
+                {activeQrReservation.branch_name} · {activeQrReservation.screening_date} {activeQrReservation.start_time}
+              </p>
+              <div className="my-5 inline-block rounded-3xl bg-white p-4">
+                <QRCodeSVG value={activeQrReservation.qr_payload} size={180} />
+              </div>
+              <p className="font-mono text-sm font-bold text-[#FF4048]">{activeQrReservation.reference_code}</p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Seats: {activeQrReservation.seats.map((s) => s.seat_code).join(', ')}
+              </p>
+              <button
+                onClick={() => setActiveQrReservation(null)}
+                className="glass-pill mt-5 w-full rounded-full py-2.5 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
+              >
+                Close
+              </button>
+            </motion.div>
           </motion.div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 };

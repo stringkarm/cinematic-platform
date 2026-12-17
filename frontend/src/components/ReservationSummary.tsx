@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Trash2, ArrowRight, ArrowLeft, Ticket, MapPin, Calendar, Clock } from 'lucide-react';
 import { Seat, Showtime } from '../types';
 
@@ -27,7 +27,7 @@ export const ReservationSummary: React.FC<ReservationSummaryProps> = ({
   const totalAmount = subtotal + bookingFee;
 
   return (
-    <div className="glass-panel flex flex-col rounded-3xl p-5 sm:p-6">
+    <div className="glass-panel flex flex-col rounded-[2rem] p-5 sm:p-6">
       {/* Movie Info */}
       <div className="flex gap-3.5 border-b border-white/10 pb-4">
         {showtime.poster_url && (
@@ -82,30 +82,35 @@ export const ReservationSummary: React.FC<ReservationSummaryProps> = ({
           </div>
         ) : (
           <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
-            {selectedSeats.map((seat) => (
-              <motion.div
-                key={seat.id}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="glass-pill flex items-center justify-between rounded-2xl px-3.5 py-2 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <Ticket className="h-3.5 w-3.5 text-[#E50914]" />
-                  <span className="font-bold text-white">Seat {seat.seat_code}</span>
-                  <span className="text-zinc-400">– {seat.category_name}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="font-bold text-white">₱{seat.price}</span>
-                  <button
-                    onClick={() => onRemoveSeat(seat.id)}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-[#FF4048] cursor-pointer"
-                    title={`Remove Seat ${seat.seat_code}`}
-                  >
-                    ×
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+            <AnimatePresence initial={false}>
+              {selectedSeats.map((seat) => (
+                <motion.div
+                  key={seat.id}
+                  layout
+                  initial={{ opacity: 0, x: -12, scale: 0.94 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 16, scale: 0.9 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                  className="glass-pill flex items-center justify-between rounded-2xl px-3.5 py-2 text-xs"
+                >
+                  <div className="flex items-center gap-2">
+                    <Ticket className="h-3.5 w-3.5 text-[#E50914]" />
+                    <span className="font-bold text-white">Seat {seat.seat_code}</span>
+                    <span className="text-zinc-400">– {seat.category_name}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-bold text-white">₱{seat.price}</span>
+                    <button
+                      onClick={() => onRemoveSeat(seat.id)}
+                      className="flex h-5 w-5 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-[#FF4048] cursor-pointer"
+                      title={`Remove Seat ${seat.seat_code}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         )}
       </div>
@@ -135,7 +140,7 @@ export const ReservationSummary: React.FC<ReservationSummaryProps> = ({
           onClick={onContinue}
           className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold transition ${
             selectedSeats.length > 0
-              ? 'bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-xl shadow-[#E50914]/35 cursor-pointer'
+              ? 'btn-glow bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-xl shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer'
               : 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'
           }`}
         >

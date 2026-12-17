@@ -7,15 +7,17 @@ export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useReservationStore();
 
   return (
-    <div className="no-print fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm">
+    <div className="no-print fixed bottom-20 right-6 z-[100] flex flex-col gap-2.5 max-w-sm">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            layout
+            initial={{ opacity: 0, y: 20, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className="glass-panel flex items-center gap-3 rounded-full px-5 py-3"
+            exit={{ opacity: 0, y: 12, scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+            className="glass-panel flex items-center gap-3 rounded-full px-5 py-3 shadow-2xl border-white/20"
           >
             {toast.type === 'success' && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />}
             {toast.type === 'error' && <AlertCircle className="h-5 w-5 shrink-0 text-[#FF4048]" />}

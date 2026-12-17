@@ -33,9 +33,11 @@ export const SeatPreviewPanel: React.FC<SeatPreviewPanelProps> = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18, scale: 0.96 }}
+      initial={{ opacity: 0, y: 18, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      className="glass-panel pointer-events-auto w-full max-w-sm rounded-3xl p-5"
+      exit={{ opacity: 0, y: 18, scale: 0.95 }}
+      transition={{ type: 'spring', stiffness: 340, damping: 26 }}
+      className="glass-panel pointer-events-auto w-full max-w-sm rounded-[2rem] p-5"
     >
       <div className="flex items-start justify-between border-b border-white/10 pb-3">
         <div>
@@ -115,7 +117,7 @@ export const SeatPreviewPanel: React.FC<SeatPreviewPanelProps> = ({
               ? 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'
               : isSelected
                 ? 'border border-[#E50914] bg-[#E50914]/25 text-white hover:bg-[#E50914]/35 cursor-pointer'
-                : 'bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-lg shadow-[#E50914]/30 cursor-pointer'
+                : 'btn-glow bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-lg shadow-[#E50914]/35 ring-1 ring-white/20 cursor-pointer'
           }`}
         >
           <Check className="h-4 w-4" />

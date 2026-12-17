@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Box, Grid, RotateCcw, Eye, Info } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { Seat, Showtime } from '../types';
@@ -11,6 +11,7 @@ import { SeatPreviewPanel } from '../components/three/SeatPreviewPanel';
 import { WebGLErrorBoundary } from '../components/three/WebGLErrorBoundary';
 import { SeatMap2D } from '../components/SeatMap2D';
 import { ReservationSummary } from '../components/ReservationSummary';
+import { Reveal } from '../components/MotionFX';
 
 export const SeatSelectionPage: React.FC = () => {
   const { showtimeId } = useParams();
@@ -73,7 +74,7 @@ export const SeatSelectionPage: React.FC = () => {
   if (loadingShowtime || loadingSeats || !activeShowtime) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16">
-        <div className="glass-card h-[600px] animate-pulse rounded-3xl" />
+        <div className="glass-card h-[600px] animate-pulse rounded-[2rem]" />
       </div>
     );
   }
@@ -82,8 +83,9 @@ export const SeatSelectionPage: React.FC = () => {
     <div className="min-h-screen px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1440px]">
         {/* Top Bar */}
-        <div className="glass-panel mb-5 flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <Reveal>
+        <div className="glass-panel mb-5 flex flex-col gap-4 rounded-[2rem] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative z-10">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">
               Step 2 · Interactive Theater
             </p>
@@ -92,37 +94,52 @@ export const SeatSelectionPage: React.FC = () => {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Toggle Pill */}
+          <div className="relative z-10 flex flex-wrap items-center gap-3">
+            {/* Toggle Pill with sliding liquid indicator */}
             <div className="glass-pill inline-flex rounded-full p-1">
               <button
                 onClick={() => setViewMode('2d')}
-                className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition cursor-pointer ${
-                  viewMode === '2d'
-                    ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
-                    : 'text-zinc-300 hover:text-white'
+                className={`relative flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  viewMode === '2d' ? 'text-white' : 'text-zinc-300 hover:text-white'
                 }`}
               >
-                <Grid className="h-3.5 w-3.5" />
-                2D Seat Map
+                {viewMode === '2d' && (
+                  <motion.span
+                    layoutId="seat-view-mode-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-lg shadow-[#E50914]/35"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  <Grid className="h-3.5 w-3.5" />
+                  2D Seat Map
+                </span>
               </button>
               <button
                 onClick={() => setViewMode('3d')}
-                className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition cursor-pointer ${
-                  viewMode === '3d'
-                    ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
-                    : 'text-zinc-300 hover:text-white'
+                className={`relative flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  viewMode === '3d' ? 'text-white' : 'text-zinc-300 hover:text-white'
                 }`}
               >
-                <Box className="h-3.5 w-3.5" />
-                3D Theater View
+                {viewMode === '3d' && (
+                  <motion.span
+                    layoutId="seat-view-mode-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-lg shadow-[#E50914]/35"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  <Box className="h-3.5 w-3.5" />
+                  3D Theater View
+                </span>
               </button>
             </div>
 
             {viewMode === '3d' && (
               <motion.button
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: 1.05, y: -1 }}
+                whileTap={{ scale: 0.94 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 20 }}
                 onClick={() => triggerCameraReset()}
                 className="glass-pill flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-zinc-200 hover:text-white cursor-pointer"
               >
@@ -132,6 +149,7 @@ export const SeatSelectionPage: React.FC = () => {
             )}
           </div>
         </div>
+        </Reveal>
 
         {/* Color Legend */}
         <div className="glass-panel mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-full px-5 py-3 text-xs text-zinc-200">
@@ -160,10 +178,11 @@ export const SeatSelectionPage: React.FC = () => {
         </div>
 
         {/* Main Split Layout */}
+        <Reveal delay={0.06}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8 xl:col-span-9">
             {viewMode === '3d' ? (
-              <div className="glass-panel relative h-[580px] sm:h-[650px] w-full overflow-hidden rounded-3xl">
+              <div className="glass-panel relative h-[580px] sm:h-[650px] w-full overflow-hidden rounded-[2rem]">
                 <WebGLErrorBoundary
                   fallback={
                     <div className="p-4">
@@ -186,6 +205,7 @@ export const SeatSelectionPage: React.FC = () => {
                     resetTrigger={cameraResetTrigger}
                     movieTitle={activeShowtime.movie_title}
                     format={activeShowtime.format}
+                    backdropUrl={activeShowtime.backdrop_url}
                     onSeatClick={handleSeatClick3D}
                   />
                 </WebGLErrorBoundary>
@@ -201,22 +221,24 @@ export const SeatSelectionPage: React.FC = () => {
                   )}
                 </div>
 
-                {inspectedSeat && (
-                  <div className="pointer-events-none absolute bottom-4 right-4 left-4 sm:left-auto z-20 flex justify-end">
-                    <SeatPreviewPanel
-                      inspectedSeat={inspectedSeat}
-                      isPreviewActive={previewSeat?.id === inspectedSeat.id}
-                      isSelected={selectedSeatIds.includes(inspectedSeat.id)}
-                      onPreviewSeat={() => setPreviewSeat(inspectedSeat)}
-                      onReturnToTheater={() => setPreviewSeat(null)}
-                      onToggleSelect={() => toggleSeat(inspectedSeat)}
-                      onClose={() => {
-                        setInspectedSeat(null);
-                        setPreviewSeat(null);
-                      }}
-                    />
-                  </div>
-                )}
+                <AnimatePresence>
+                  {inspectedSeat && (
+                    <div className="pointer-events-none absolute bottom-4 right-4 left-4 sm:left-auto z-20 flex justify-end">
+                      <SeatPreviewPanel
+                        inspectedSeat={inspectedSeat}
+                        isPreviewActive={previewSeat?.id === inspectedSeat.id}
+                        isSelected={selectedSeatIds.includes(inspectedSeat.id)}
+                        onPreviewSeat={() => setPreviewSeat(inspectedSeat)}
+                        onReturnToTheater={() => setPreviewSeat(null)}
+                        onToggleSelect={() => toggleSeat(inspectedSeat)}
+                        onClose={() => {
+                          setInspectedSeat(null);
+                          setPreviewSeat(null);
+                        }}
+                      />
+                    </div>
+                  )}
+                </AnimatePresence>
               </div>
             ) : (
               <SeatMap2D
@@ -246,6 +268,7 @@ export const SeatSelectionPage: React.FC = () => {
             </div>
           </div>
         </div>
+        </Reveal>
       </div>
     </div>
   );

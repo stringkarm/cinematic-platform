@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import {
   ArrowLeft,
   Calendar,
@@ -18,6 +18,47 @@ import { apiFetch } from '../api/client';
 import { CinemaBranch, Movie, Showtime } from '../types';
 import { TrailerModal } from '../components/TrailerModal';
 import { useReservationStore } from '../store/useReservationStore';
+import { Reveal } from '../components/MotionFX';
+
+const ParallaxBackdrop: React.FC<{ backdropUrl: string; title: string; onBack: () => void }> = ({
+  backdropUrl,
+  title,
+  onBack,
+}) => {
+  const headerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: headerRef,
+    offset: ['start start', 'end start'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.3 });
+  const bgY = useTransform(smooth, [0, 1], ['0%', '25%']);
+  const bgScale = useTransform(smooth, [0, 1], [1.05, 1.18]);
+
+  return (
+    <div ref={headerRef} className="relative -mt-16 h-[46vh] min-h-[340px] w-full overflow-hidden">
+      <motion.img
+        style={{ y: bgY, scale: bgScale }}
+        src={backdropUrl}
+        alt={title}
+        className="h-full w-full object-cover will-change-transform"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#07080c] via-[#07080c]/65 to-[#07080c]/30" />
+      <div className="absolute inset-0 shadow-[inset_0_0_160px_rgba(7,8,12,0.85)]" />
+      <div className="absolute top-24 left-4 sm:left-8 z-10">
+        <motion.button
+          whileHover={{ scale: 1.05, x: -2 }}
+          whileTap={{ scale: 0.95 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+          onClick={onBack}
+          className="glass-pill flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Movies
+        </motion.button>
+      </div>
+    </div>
+  );
+};
 
 function formatReadableDate(isoDate: string): { weekday: string; label: string } {
   const d = new Date(`${isoDate}T00:00:00`);
@@ -82,38 +123,33 @@ export const MovieDetailsPage: React.FC = () => {
   if (loadingMovie || !movie) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16">
-        <div className="glass-card h-96 animate-pulse rounded-3xl" />
+        <div className="glass-card h-96 animate-pulse rounded-[2rem]" />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen pb-20">
-      {/* Backdrop Header */}
-      <div className="relative -mt-16 h-[46vh] min-h-[340px] w-full overflow-hidden">
-        <img src={movie.backdrop_url} alt={movie.title} className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-[#08090D]/65 to-[#08090D]/30" />
-        <div className="absolute top-24 left-4 sm:left-8">
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => navigate('/')}
-            className="glass-pill flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-white cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Movies
-          </motion.button>
-        </div>
-      </div>
+      {/* Backdrop Header with Scroll Parallax */}
+      <ParallaxBackdrop
+        backdropUrl={movie.backdrop_url}
+        title={movie.title}
+        onBack={() => navigate('/')}
+      />
 
       {/* Movie Info + Poster */}
       <div className="mx-auto -mt-36 max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col gap-8 lg:flex-row">
-          <div className="w-56 shrink-0 overflow-hidden rounded-3xl border border-white/15 bg-[#181B24] shadow-2xl mx-auto lg:mx-0">
-            <img src={movie.poster_url} alt={movie.title} className="aspect-[2/3] w-full object-cover" />
-          </div>
+        <Reveal>
+          <div className="glass-panel rounded-[2rem] p-6 sm:p-8 flex flex-col gap-8 lg:flex-row">
+            <div className="group relative z-10 w-56 shrink-0 overflow-hidden rounded-[1.75rem] border border-white/20 bg-[#181B24] shadow-2xl mx-auto lg:mx-0">
+              <img
+                src={movie.poster_url}
+                alt={movie.title}
+                className="aspect-[2/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+            </div>
 
-          <div className="flex-1 pt-1">
+            <div className="relative z-10 flex-1 pt-1">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
               <span className="rounded-full bg-[#E50914] px-3.5 py-1 text-white">{movie.age_rating}</span>
               <span className="glass-pill rounded-full px-3.5 py-1 text-zinc-200">{movie.genre}</span>
@@ -149,8 +185,9 @@ export const MovieDetailsPage: React.FC = () => {
 
             <div className="mt-6">
               <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: 1.03, y: -1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 20 }}
                 onClick={() => setTrailerOpen(true)}
                 className="glass-pill inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold text-white hover:bg-white/15 cursor-pointer"
               >
@@ -160,10 +197,12 @@ export const MovieDetailsPage: React.FC = () => {
             </div>
           </div>
         </div>
+        </Reveal>
 
         {/* Showtime Selection */}
-        <div className="glass-panel mt-10 rounded-3xl p-6 sm:p-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
+        <Reveal delay={0.08}>
+        <div className="glass-panel mt-10 rounded-[2rem] p-6 sm:p-8">
+          <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914]">Step 1</p>
               <h2 className="mt-1 font-display text-2xl font-bold text-white">
@@ -171,55 +210,69 @@ export const MovieDetailsPage: React.FC = () => {
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="glass-pill inline-flex flex-wrap gap-1 rounded-full p-1">
               <button
                 onClick={() => setSelectedBranchId('all')}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-                  selectedBranchId === 'all'
-                    ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
-                    : 'glass-pill text-zinc-300 hover:text-white'
+                className={`relative rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  selectedBranchId === 'all' ? 'text-white' : 'text-zinc-300 hover:text-white'
                 }`}
               >
-                All Branches
+                {selectedBranchId === 'all' && (
+                  <motion.span
+                    layoutId="branch-filter-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-lg shadow-[#E50914]/35"
+                  />
+                )}
+                <span className="relative z-10">All Branches</span>
               </button>
-              {branches.map((b) => (
-                <button
-                  key={b.id}
-                  onClick={() => setSelectedBranchId(b.id)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-                    selectedBranchId === b.id
-                      ? 'bg-[#E50914] text-white shadow-lg shadow-[#E50914]/30'
-                      : 'glass-pill text-zinc-300 hover:text-white'
-                  }`}
-                >
-                  {b.name.replace('CINEMATIC ', '')}
-                </button>
-              ))}
+              {branches.map((b) => {
+                const active = selectedBranchId === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    onClick={() => setSelectedBranchId(b.id)}
+                    className={`relative rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      active ? 'text-white' : 'text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="branch-filter-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E50914] to-[#FF4048] shadow-lg shadow-[#E50914]/35"
+                      />
+                    )}
+                    <span className="relative z-10">{b.name.replace('CINEMATIC ', '')}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Interactive Date Selector */}
-          <div className="mt-6">
+          <div className="relative z-10 mt-6">
             <label className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
               <Calendar className="h-4 w-4 text-[#E50914]" />
               Choose Screening Date
             </label>
-            <div className="flex gap-3 overflow-x-auto pb-2">
+            <div className="flex gap-3 overflow-x-auto pb-2 pt-1">
               {availableDates.map((dateStr) => {
                 const { weekday, label } = formatReadableDate(dateStr);
                 const active = selectedDate === dateStr;
                 return (
                   <motion.button
                     key={dateStr}
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.96 }}
+                    whileHover={{ y: -3, scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 22 }}
                     onClick={() => {
                       setSelectedDate(dateStr);
                       setSelectedShowtime(null);
                     }}
                     className={`min-w-[165px] rounded-2xl border px-4 py-3 text-left transition cursor-pointer ${
                       active
-                        ? 'border-[#E50914] bg-[#E50914]/20 text-white shadow-lg shadow-[#E50914]/20'
+                        ? 'border-[#E50914] bg-[#E50914]/25 text-white shadow-[0_10px_28px_-6px_rgba(229,9,20,0.45)] ring-1 ring-white/20'
                         : 'glass-pill text-zinc-300 hover:border-white/30'
                     }`}
                   >
@@ -232,23 +285,23 @@ export const MovieDetailsPage: React.FC = () => {
           </div>
 
           {/* Showtimes by Branch */}
-          <div className="mt-8 space-y-6">
+          <div className="relative z-10 mt-8 space-y-6">
             {loadingShowtimes ? (
-              <div className="glass-card h-32 animate-pulse rounded-3xl" />
+              <div className="glass-card h-32 animate-pulse rounded-[2rem]" />
             ) : groupedByBranch.length === 0 ? (
-              <div className="glass-card rounded-3xl p-8 text-center text-zinc-400">
+              <div className="glass-card rounded-[2rem] p-8 text-center text-zinc-400">
                 No screenings scheduled for this date and branch. Try another date or branch.
               </div>
             ) : (
               groupedByBranch.map(([branchId, group]) => (
-                <div key={branchId} className="glass-card rounded-3xl p-5 sm:p-6">
-                  <div className="mb-4 flex items-center gap-2">
+                <div key={branchId} className="glass-card rounded-[2rem] p-5 sm:p-6">
+                  <div className="relative z-10 mb-4 flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-[#E50914]" />
                     <h3 className="font-display text-lg font-bold text-white">{group.branchName}</h3>
                     <span className="text-xs text-zinc-400">· {group.branchCity}</span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+                  <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
                     {group.items.map((st) => {
                       const total = Number(st.total_seats ?? 96);
                       const occupied = Number(st.occupied_seats ?? 0);
@@ -258,15 +311,16 @@ export const MovieDetailsPage: React.FC = () => {
                       return (
                         <motion.button
                           key={st.id}
-                          whileHover={available > 0 ? { scale: 1.04 } : undefined}
-                          whileTap={available > 0 ? { scale: 0.96 } : undefined}
+                          whileHover={available > 0 ? { y: -3, scale: 1.03 } : undefined}
+                          whileTap={available > 0 ? { scale: 0.95 } : undefined}
+                          transition={{ type: 'spring', stiffness: 400, damping: 22 }}
                           disabled={available === 0}
                           onClick={() => setSelectedShowtime(st)}
                           className={`relative flex flex-col items-start rounded-2xl border p-4 text-left transition ${
                             available === 0
                               ? 'border-white/5 bg-zinc-900/40 opacity-45 cursor-not-allowed'
                               : isSelected
-                                ? 'border-[#E50914] bg-[#E50914]/25 shadow-xl shadow-[#E50914]/25 cursor-pointer'
+                                ? 'border-[#E50914] bg-[#E50914]/25 shadow-[0_12px_30px_-6px_rgba(229,9,20,0.45)] ring-1 ring-white/20 cursor-pointer'
                                 : 'glass-pill hover:border-white/35 cursor-pointer'
                           }`}
                         >
@@ -301,7 +355,7 @@ export const MovieDetailsPage: React.FC = () => {
           </div>
 
           {/* Continue CTA */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6">
+          <div className="relative z-10 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6">
             <div className="text-sm text-zinc-400">
               {selectedShowtime ? (
                 <span>
@@ -316,8 +370,9 @@ export const MovieDetailsPage: React.FC = () => {
               )}
             </div>
             <motion.button
-              whileHover={selectedShowtime ? { scale: 1.03 } : undefined}
-              whileTap={selectedShowtime ? { scale: 0.96 } : undefined}
+              whileHover={selectedShowtime ? { scale: 1.03, y: -1 } : undefined}
+              whileTap={selectedShowtime ? { scale: 0.95 } : undefined}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
               disabled={!selectedShowtime}
               onClick={() => {
                 if (selectedShowtime) {
@@ -326,7 +381,7 @@ export const MovieDetailsPage: React.FC = () => {
               }}
               className={`flex items-center gap-2.5 rounded-full px-8 py-3.5 text-sm font-bold transition ${
                 selectedShowtime
-                  ? 'bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-xl shadow-[#E50914]/35 cursor-pointer'
+                  ? 'btn-glow bg-gradient-to-r from-[#E50914] to-[#FF4048] text-white shadow-xl shadow-[#E50914]/40 ring-1 ring-white/20 cursor-pointer'
                   : 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'
               }`}
             >
@@ -335,6 +390,7 @@ export const MovieDetailsPage: React.FC = () => {
             </motion.button>
           </div>
         </div>
+        </Reveal>
       </div>
 
       <TrailerModal
