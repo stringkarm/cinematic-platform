@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs & TypeScript caches
+dist/
+**/dist/
+*.tsbuildinfo
+
+# Environment & platform folders
+.env
+.env.*
+!.env.example
+.vercel/
+
+# SQLite runtime journals
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
