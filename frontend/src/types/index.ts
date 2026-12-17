@@ -1,9 +1,16 @@
+export type StaffPermission = 'analytics' | 'movies' | 'showtimes' | 'reservations' | 'cinemas';
+export type UserRole = 'customer' | 'admin' | 'staff';
+
 export interface User {
   id: number;
   fullName: string;
   email: string;
-  role: 'customer' | 'admin';
+  role: UserRole;
   contactNumber?: string;
+  jobTitle?: string;
+  permissions?: StaffPermission[];
+  isActive?: boolean;
+  createdAt?: string;
 }
 
 export interface Movie {
@@ -14,6 +21,7 @@ export interface Movie {
   duration_minutes: number;
   age_rating: string;
   rating: number;
+  ticket_price?: number;
   release_date: string;
   status: 'now_showing' | 'coming_soon' | 'archived';
   is_featured: number | boolean;
@@ -75,6 +83,7 @@ export interface Showtime {
   branch_city: string;
   branch_address?: string;
   movie_title?: string;
+  ticket_price?: number;
   poster_url?: string;
   backdrop_url?: string;
   duration_minutes?: number;

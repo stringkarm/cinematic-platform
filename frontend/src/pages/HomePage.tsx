@@ -133,6 +133,9 @@ export const HomePage: React.FC = () => {
                   {featured.duration_minutes} mins
                 </span>
                 <span className="glass-pill rounded-full px-3 py-1 text-zinc-300">{featured.genre}</span>
+                <span className="glass-pill rounded-full px-3 py-1 font-bold text-emerald-300">
+                  From ₱{Number(featured.ticket_price ?? 250).toLocaleString()}
+                </span>
               </div>
 
               <p className="mt-4 text-sm sm:text-base leading-relaxed text-zinc-300 line-clamp-3">
@@ -293,6 +296,9 @@ export const HomePage: React.FC = () => {
                       <span className="glass-pill flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold text-[#D6A84F]">
                         <Star className="h-3 w-3 fill-[#D6A84F]" />
                         {movie.rating}
+                      </span>
+                      <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold text-emerald-300">
+                        From ₱{Number(movie.ticket_price ?? 250).toLocaleString()}
                       </span>
                     </div>
                     <motion.button

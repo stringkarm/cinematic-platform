@@ -157,6 +157,9 @@ export const MovieDetailsPage: React.FC = () => {
                 <Star className="h-3.5 w-3.5 fill-[#D6A84F]" />
                 {movie.rating} / 10
               </span>
+              <span className="glass-pill rounded-full px-3.5 py-1 text-emerald-300">
+                From ₱{Number(movie.ticket_price ?? 250).toLocaleString()}
+              </span>
             </div>
 
             <h1 className="mt-3 font-display text-3xl font-extrabold text-white sm:text-5xl">

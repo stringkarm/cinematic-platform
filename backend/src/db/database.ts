@@ -36,6 +36,14 @@ class PostgresAdapter implements DatabaseAdapter {
     const schemaPath = path.resolve(process.cwd(), 'db/schema.sql');
     const schema = fs.readFileSync(schemaPath, 'utf-8');
     await this.pool.query(schema);
+    await this.pool.query(`
+      ALTER TABLE movies ADD COLUMN IF NOT EXISTS ticket_price NUMERIC(10, 2) NOT NULL DEFAULT 250.00;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS job_title VARCHAR(120) NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+      ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('customer', 'admin', 'staff'));
+    `);
   }
 
   async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
@@ -89,7 +97,10 @@ class SqliteAdapter implements DatabaseAdapter {
         email TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
         contact_number TEXT,
-        role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
+        role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin', 'staff')),
+        job_title TEXT NOT NULL DEFAULT '',
+        permissions TEXT NOT NULL DEFAULT '[]',
+        is_active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
@@ -101,6 +112,7 @@ class SqliteAdapter implements DatabaseAdapter {
         duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
         age_rating TEXT NOT NULL DEFAULT 'PG-13',
         rating REAL NOT NULL DEFAULT 8.5,
+        ticket_price REAL NOT NULL DEFAULT 250,
         release_date TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'now_showing' CHECK (status IN ('now_showing', 'coming_soon', 'archived')),
         is_featured INTEGER NOT NULL DEFAULT 0,
@@ -220,6 +232,49 @@ class SqliteAdapter implements DatabaseAdapter {
       );
     `;
     this.db.exec(sqliteSchema);
+
+    // Idempotent SQLite migrations for existing databases
+    const movieCols = this.db.prepare('PRAGMA table_info(movies)').all() as Array<{ name: string }>;
+    if (!movieCols.some((c) => c.name === 'ticket_price')) {
+      this.db.exec('ALTER TABLE movies ADD COLUMN ticket_price REAL NOT NULL DEFAULT 250');
+    }
+
+    const userTableSqlRow = this.db
+      .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'")
+      .get() as { sql?: string } | undefined;
+    if (userTableSqlRow?.sql && !userTableSqlRow.sql.includes("'staff'")) {
+      this.db.exec(`
+        PRAGMA foreign_keys = OFF;
+        CREATE TABLE users_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          full_name TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          password_hash TEXT NOT NULL,
+          contact_number TEXT,
+          role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin', 'staff')),
+          job_title TEXT NOT NULL DEFAULT '',
+          permissions TEXT NOT NULL DEFAULT '[]',
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO users_new (id, full_name, email, password_hash, contact_number, role, job_title, permissions, is_active, created_at)
+        SELECT
+          id,
+          full_name,
+          email,
+          password_hash,
+          contact_number,
+          role,
+          CASE WHEN role = 'admin' THEN 'Lead Administrator' ELSE '' END,
+          CASE WHEN role = 'admin' THEN '["analytics","movies","showtimes","reservations","cinemas"]' ELSE '[]' END,
+          1,
+          created_at
+        FROM users;
+        DROP TABLE users;
+        ALTER TABLE users_new RENAME TO users;
+        PRAGMA foreign_keys = ON;
+      `);
+    }
   }
 
   private runQuery<T = Record<string, unknown>>(sql: string, params: unknown[] = []): { rows: T[]; rowCount: number } {

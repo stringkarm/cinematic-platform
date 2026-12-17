@@ -7,7 +7,10 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(255) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   contact_number VARCHAR(40),
-  role VARCHAR(20) NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
+  role VARCHAR(20) NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin', 'staff')),
+  job_title VARCHAR(120) NOT NULL DEFAULT '',
+  permissions TEXT NOT NULL DEFAULT '[]',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -19,6 +22,7 @@ CREATE TABLE IF NOT EXISTS movies (
   duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
   age_rating VARCHAR(20) NOT NULL DEFAULT 'PG-13',
   rating NUMERIC(3, 1) NOT NULL DEFAULT 8.5,
+  ticket_price NUMERIC(10, 2) NOT NULL DEFAULT 250.00,
   release_date DATE NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'now_showing' CHECK (status IN ('now_showing', 'coming_soon', 'archived')),
   is_featured BOOLEAN NOT NULL DEFAULT FALSE,

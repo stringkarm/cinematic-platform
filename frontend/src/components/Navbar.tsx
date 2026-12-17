@@ -71,8 +71,17 @@ export const Navbar: React.FC = () => {
       to: '/my-reservations',
       icon: <Ticket className="h-3.5 w-3.5" />,
     },
-    ...(user?.role === 'admin'
-      ? [{ kind: 'route' as const, key: 'admin', label: 'Admin', to: '/admin', icon: <Shield className="h-3.5 w-3.5" />, gold: true }]
+    ...(user?.role === 'admin' || user?.role === 'staff'
+      ? [
+          {
+            kind: 'route' as const,
+            key: 'admin',
+            label: user.role === 'admin' ? 'Admin' : 'Staff',
+            to: '/admin',
+            icon: <Shield className="h-3.5 w-3.5" />,
+            gold: true,
+          },
+        ]
       : []),
   ];
 
@@ -163,9 +172,13 @@ export const Navbar: React.FC = () => {
               <div className="glass-pill flex items-center gap-2 rounded-full px-3.5 py-1.5">
                 <UserIcon className="h-3.5 w-3.5 text-[#E50914]" />
                 <span className="text-xs font-semibold text-white">{user.fullName.split(' ')[0]}</span>
-                {user.role === 'admin' && (
-                  <span className="rounded-full bg-[#D6A84F]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#D6A84F]">
-                    Staff
+                {(user.role === 'admin' || user.role === 'staff') && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      user.role === 'admin' ? 'bg-[#D6A84F]/20 text-[#D6A84F]' : 'bg-sky-500/20 text-sky-300'
+                    }`}
+                  >
+                    {user.role === 'admin' ? 'Admin' : 'Staff'}
                   </span>
                 )}
               </div>
@@ -245,7 +258,11 @@ export const Navbar: React.FC = () => {
                         isActive(item) ? 'bg-white/10 text-white' : item.gold ? 'text-[#D6A84F]' : 'text-zinc-300'
                       }`}
                     >
-                      {item.label === 'Admin' ? 'Admin Dashboard' : item.label}
+                      {item.key === 'admin'
+                        ? user?.role === 'admin'
+                          ? 'Admin Dashboard'
+                          : 'Staff Workspace'
+                        : item.label}
                     </Link>
                   ) : (
                     <button

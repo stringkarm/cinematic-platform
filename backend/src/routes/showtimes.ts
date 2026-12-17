@@ -34,6 +34,8 @@ router.get('/', async (req, res) => {
       st.format,
       st.base_price_multiplier,
       st.status,
+      m.title AS movie_title,
+      m.ticket_price,
       t.name AS theater_name,
       t.theater_number,
       t.total_rows,
@@ -45,6 +47,7 @@ router.get('/', async (req, res) => {
       (SELECT COUNT(*) FROM seats s WHERE s.theater_id = t.id AND s.is_active = 1) AS total_seats,
       (SELECT COUNT(*) FROM reservation_seats rs WHERE rs.showtime_id = st.id AND rs.status IN ('held', 'reserved')) AS occupied_seats
     FROM showtimes st
+    JOIN movies m ON m.id = st.movie_id
     JOIN theaters t ON t.id = st.theater_id
     JOIN cinema_branches cb ON cb.id = t.branch_id
     WHERE ${conditions.join(' AND ')}
@@ -63,6 +66,7 @@ router.get('/:id', async (req, res) => {
     `SELECT
       st.*,
       m.title AS movie_title,
+      m.ticket_price,
       m.poster_url,
       m.backdrop_url,
       m.duration_minutes,
@@ -97,15 +101,23 @@ router.get('/:id/seats', async (req, res) => {
   const db = getDb();
   const showtimeId = Number(req.params.id);
 
-  const stCheck = await db.query<{ theater_id: number; base_price_multiplier: number }>(
-    'SELECT theater_id, base_price_multiplier FROM showtimes WHERE id = $1',
+  const stCheck = await db.query<{ theater_id: number; movie_id: number; ticket_price: number }>(
+    `SELECT st.theater_id, st.movie_id, COALESCE(m.ticket_price, 250) AS ticket_price
+     FROM showtimes st
+     JOIN movies m ON m.id = st.movie_id
+     WHERE st.id = $1`,
     [showtimeId]
   );
   if (stCheck.rows.length === 0) {
     res.status(404).json({ error: 'Showtime not found' });
     return;
   }
-  const { theater_id: theaterId } = stCheck.rows[0];
+  const { theater_id: theaterId, ticket_price: movieTicketPrice } = stCheck.rows[0];
+
+  const baseCatRes = await db.query<{ price: number }>(
+    "SELECT price FROM seat_categories WHERE name = 'Standard' LIMIT 1"
+  );
+  const standardBasePrice = Number(baseCatRes.rows[0]?.price ?? 250);
 
   const seatsRes = await db.query<{
     id: number;
@@ -149,6 +161,7 @@ router.get('/:id/seats', async (req, res) => {
 
   const seats = seatsRes.rows.map((s) => ({
     ...s,
+    price: Math.max(0, Math.round(Number(movieTicketPrice) + (Number(s.price) - standardBasePrice))),
     status: s.reservation_status === 'held'
       ? 'temporarily_reserved'
       : s.reservation_status === 'reserved'

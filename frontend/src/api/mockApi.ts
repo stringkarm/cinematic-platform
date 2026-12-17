@@ -1,4 +1,12 @@
-import { CinemaBranch, Movie, Reservation, Seat, SeatCategory, Showtime, User } from '../types';
+import { CinemaBranch, Movie, Reservation, Seat, SeatCategory, Showtime, StaffPermission, User } from '../types';
+
+export const ALL_STAFF_PERMISSIONS: StaffPermission[] = [
+  'analytics',
+  'movies',
+  'showtimes',
+  'reservations',
+  'cinemas',
+];
 
 function formatDateOffset(days: number): string {
   const d = new Date();
@@ -31,6 +39,22 @@ function buildInitialStore(): DemoStore {
       password: 'Admin123!',
       contactNumber: '+63 917 555 0100',
       role: 'admin',
+      jobTitle: 'Lead Administrator',
+      permissions: [...ALL_STAFF_PERMISSIONS],
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: 3,
+      fullName: 'Liam Santos',
+      email: 'staff@cinematic.ph',
+      password: 'Staff123!',
+      contactNumber: '+63 917 555 0142',
+      role: 'staff',
+      jobTitle: 'Box Office & Schedule Staff',
+      permissions: ['analytics', 'showtimes', 'reservations'],
+      isActive: true,
+      createdAt: new Date().toISOString(),
     },
     {
       id: 2,
@@ -39,6 +63,10 @@ function buildInitialStore(): DemoStore {
       password: 'Customer123!',
       contactNumber: '+63 917 888 2026',
       role: 'customer',
+      jobTitle: '',
+      permissions: [],
+      isActive: true,
+      createdAt: new Date().toISOString(),
     },
   ];
 
@@ -58,6 +86,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 148,
       age_rating: 'PG-13',
       rating: 9.1,
+      ticket_price: 320,
       release_date: formatDateOffset(-14),
       status: 'now_showing',
       is_featured: 1,
@@ -75,6 +104,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 132,
       age_rating: 'R-16',
       rating: 8.8,
+      ticket_price: 260,
       release_date: formatDateOffset(-7),
       status: 'now_showing',
       is_featured: 0,
@@ -92,6 +122,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 124,
       age_rating: 'PG-13',
       rating: 8.6,
+      ticket_price: 280,
       release_date: formatDateOffset(-10),
       status: 'now_showing',
       is_featured: 0,
@@ -109,6 +140,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 118,
       age_rating: 'PG-13',
       rating: 8.4,
+      ticket_price: 270,
       release_date: formatDateOffset(-5),
       status: 'now_showing',
       is_featured: 0,
@@ -126,6 +158,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 115,
       age_rating: 'R-13',
       rating: 8.2,
+      ticket_price: 250,
       release_date: formatDateOffset(-3),
       status: 'now_showing',
       is_featured: 0,
@@ -143,6 +176,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 112,
       age_rating: 'PG',
       rating: 8.5,
+      ticket_price: 250,
       release_date: formatDateOffset(-2),
       status: 'now_showing',
       is_featured: 0,
@@ -160,6 +194,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 155,
       age_rating: 'PG',
       rating: 8.9,
+      ticket_price: 300,
       release_date: formatDateOffset(14),
       status: 'coming_soon',
       is_featured: 0,
@@ -177,6 +212,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 128,
       age_rating: 'R-13',
       rating: 8.7,
+      ticket_price: 260,
       release_date: formatDateOffset(24),
       status: 'coming_soon',
       is_featured: 0,
@@ -194,6 +230,7 @@ function buildInitialStore(): DemoStore {
       duration_minutes: 120,
       age_rating: 'PG',
       rating: 8.8,
+      ticket_price: 250,
       release_date: formatDateOffset(35),
       status: 'coming_soon',
       is_featured: 0,
@@ -284,6 +321,7 @@ function buildInitialStore(): DemoStore {
           branch_city: th.branch.city,
           branch_address: th.branch.address,
           movie_title: movie.title,
+          ticket_price: movie.ticket_price,
           poster_url: movie.poster_url,
           backdrop_url: movie.backdrop_url,
           duration_minutes: movie.duration_minutes,
@@ -333,11 +371,47 @@ function buildInitialStore(): DemoStore {
   return { users, movies, branches, seatCategories, showtimes, reservations, occupiedByShowtime };
 }
 
+function normalizeStore(store: DemoStore): DemoStore {
+  store.movies = store.movies.map((m) => ({
+    ...m,
+    ticket_price: typeof m.ticket_price === 'number' ? m.ticket_price : 250,
+  }));
+
+  store.users = store.users.map((u) => ({
+    ...u,
+    jobTitle: u.jobTitle ?? (u.role === 'admin' ? 'Lead Administrator' : u.role === 'staff' ? 'Cinema Staff' : ''),
+    permissions:
+      u.role === 'admin'
+        ? [...ALL_STAFF_PERMISSIONS]
+        : Array.isArray(u.permissions)
+          ? u.permissions
+          : [],
+    isActive: u.isActive ?? true,
+  }));
+
+  if (!store.users.some((u) => u.role === 'staff')) {
+    store.users.push({
+      id: 3,
+      fullName: 'Liam Santos',
+      email: 'staff@cinematic.ph',
+      password: 'Staff123!',
+      contactNumber: '+63 917 555 0142',
+      role: 'staff',
+      jobTitle: 'Box Office & Schedule Staff',
+      permissions: ['analytics', 'showtimes', 'reservations'],
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  return store;
+}
+
 function getStore(): DemoStore {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
-      return JSON.parse(raw) as DemoStore;
+      return normalizeStore(JSON.parse(raw) as DemoStore);
     } catch {
       // reset corrupt store
     }
@@ -348,13 +422,24 @@ function getStore(): DemoStore {
 }
 
 function saveStore(store: DemoStore): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+      throw new Error('Browser storage is full. Use smaller image files or image URLs instead.');
+    }
+    throw err;
+  }
 }
 
 function generateTheaterSeats(showtimeId: number, store: DemoStore): Seat[] {
   const rowLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const occupied = store.occupiedByShowtime[showtimeId] || [];
   const catMap = Object.fromEntries(store.seatCategories.map((c) => [c.name, c]));
+  const st = store.showtimes.find((s) => s.id === showtimeId);
+  const movie = st ? store.movies.find((m) => m.id === st.movie_id) : undefined;
+  const movieTicketPrice = Number(movie?.ticket_price ?? st?.ticket_price ?? 250);
+  const standardBasePrice = Number(catMap['Standard']?.price ?? 250);
 
   const seats: Seat[] = [];
   let idCounter = 1;
@@ -374,6 +459,7 @@ function generateTheaterSeats(showtimeId: number, store: DemoStore): Seat[] {
       else if (r === 7) catName = 'Couple';
 
       const cat = catMap[catName];
+      const seatPrice = Math.max(0, Math.round(movieTicketPrice + (cat.price - standardBasePrice)));
       const seatCode = `${rowLabel}${c}`;
       seats.push({
         id: idCounter++,
@@ -386,7 +472,7 @@ function generateTheaterSeats(showtimeId: number, store: DemoStore): Seat[] {
         is_active: 1,
         category_id: cat.id,
         category_name: cat.name,
-        price: cat.price,
+        price: seatPrice,
         color_hex: cat.color_hex,
         status: occupied.includes(seatCode) ? 'occupied' : 'available',
       });
@@ -408,8 +494,19 @@ export async function handleMockApi<T>(path: string, options: RequestInit = {}):
       (u) => u.email.toLowerCase() === String(body.email || '').toLowerCase() && u.password === body.password
     );
     if (!found) throw new Error('Invalid email or password');
+    if (found.isActive === false) {
+      throw new Error('This account is currently inactive. Contact an administrator.');
+    }
     const { password: _, ...safeUser } = found;
-    return { token: `demo-token-${found.id}`, user: safeUser } as T;
+    return {
+      token: `demo-token-${found.id}`,
+      user: {
+        ...safeUser,
+        jobTitle: safeUser.jobTitle || '',
+        permissions: safeUser.role === 'admin' ? [...ALL_STAFF_PERMISSIONS] : safeUser.permissions || [],
+        isActive: safeUser.isActive !== false,
+      },
+    } as T;
   }
 
   if (cleanPath === '/auth/register' && method === 'POST') {
@@ -424,11 +521,25 @@ export async function handleMockApi<T>(path: string, options: RequestInit = {}):
       password: body.password,
       contactNumber: body.contactNumber || '',
       role: 'customer',
+      jobTitle: '',
+      permissions: [],
+      isActive: true,
+      createdAt: new Date().toISOString(),
     };
     store.users.push(newUser);
     saveStore(store);
     const { password: _, ...safeUser } = newUser;
     return { token: `demo-token-${newUser.id}`, user: safeUser } as T;
+  }
+
+  if (cleanPath === '/auth/me' && method === 'GET') {
+    const storedUserRaw = localStorage.getItem('cinematic_user');
+    const activeUser: User | null = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+    if (!activeUser) throw new Error('Authentication required');
+    const found = store.users.find((u) => u.id === activeUser.id);
+    if (!found) throw new Error('User not found');
+    const { password: _, ...safeUser } = found;
+    return safeUser as T;
   }
 
   // MOVIES
@@ -598,15 +709,136 @@ export async function handleMockApi<T>(path: string, options: RequestInit = {}):
   }
 
   if (cleanPath === '/admin/movies' && method === 'POST') {
-    const m: Movie = { ...body, id: Date.now(), is_featured: 0 };
+    const isFeatured = Boolean(body.is_featured);
+    if (isFeatured) {
+      store.movies.forEach((mv) => {
+        mv.is_featured = 0;
+      });
+    }
+    const m: Movie = {
+      ...body,
+      id: Date.now(),
+      ticket_price: Number(body.ticket_price ?? 250),
+      is_featured: isFeatured ? 1 : 0,
+    };
     store.movies.unshift(m);
     saveStore(store);
     return m as T;
   }
 
+  const updateMovieMatch = cleanPath.match(/^\/admin\/movies\/(\d+)$/);
+  if (updateMovieMatch && method === 'PUT') {
+    const id = Number(updateMovieMatch[1]);
+    const idx = store.movies.findIndex((m) => m.id === id);
+    if (idx === -1) throw new Error('Movie not found');
+    const isFeatured = body.is_featured !== undefined ? Boolean(body.is_featured) : Boolean(store.movies[idx].is_featured);
+    if (isFeatured && body.is_featured !== undefined) {
+      store.movies.forEach((mv) => {
+        if (mv.id !== id) mv.is_featured = 0;
+      });
+    }
+    const updated: Movie = {
+      ...store.movies[idx],
+      ...body,
+      id,
+      ticket_price: body.ticket_price !== undefined ? Number(body.ticket_price) : Number(store.movies[idx].ticket_price ?? 250),
+      is_featured: isFeatured ? 1 : 0,
+    };
+    store.movies[idx] = updated;
+    store.showtimes = store.showtimes.map((st) =>
+      st.movie_id === id
+        ? {
+            ...st,
+            movie_title: updated.title,
+            poster_url: updated.poster_url,
+            backdrop_url: updated.backdrop_url,
+            duration_minutes: updated.duration_minutes,
+            genre: updated.genre,
+            age_rating: updated.age_rating,
+            ticket_price: updated.ticket_price,
+          }
+        : st
+    );
+    saveStore(store);
+    return updated as T;
+  }
+
   const delMovieMatch = cleanPath.match(/^\/admin\/movies\/(\d+)$/);
   if (delMovieMatch && method === 'DELETE') {
-    store.movies = store.movies.filter((m) => m.id !== Number(delMovieMatch[1]));
+    const id = Number(delMovieMatch[1]);
+    store.movies = store.movies.filter((m) => m.id !== id);
+    store.showtimes = store.showtimes.filter((st) => st.movie_id !== id);
+    saveStore(store);
+    return { success: true } as T;
+  }
+
+  if (cleanPath === '/admin/showtimes' && method === 'POST') {
+    const { movie_id, theater_id, screening_date, start_time, end_time, format } = body;
+    if (start_time >= end_time) {
+      throw new Error('End time must be after start time');
+    }
+    const hasOverlap = store.showtimes.some(
+      (st) =>
+        st.theater_id === Number(theater_id) &&
+        st.screening_date === screening_date &&
+        st.status === 'scheduled' &&
+        !(st.end_time <= start_time || st.start_time >= end_time)
+    );
+    if (hasOverlap) {
+      throw new Error('Showtime overlaps with an existing screening in this theater.');
+    }
+    const movie = store.movies.find((m) => m.id === Number(movie_id));
+    let foundBranch: CinemaBranch | undefined;
+    let foundTheater: CinemaBranch['theaters'][number] | undefined;
+    for (const b of store.branches) {
+      const t = b.theaters.find((th) => th.id === Number(theater_id));
+      if (t) {
+        foundBranch = b;
+        foundTheater = t;
+        break;
+      }
+    }
+    if (!movie || !foundBranch || !foundTheater) {
+      throw new Error('Invalid movie or theater selected.');
+    }
+    const created: Showtime = {
+      id: Date.now(),
+      movie_id: movie.id,
+      theater_id: foundTheater.id,
+      screening_date,
+      start_time,
+      end_time,
+      format,
+      base_price_multiplier: format === 'IMAX' ? 1.2 : 1.0,
+      status: 'scheduled',
+      theater_name: foundTheater.name,
+      theater_number: foundTheater.theater_number,
+      total_rows: foundTheater.total_rows,
+      seats_per_row: foundTheater.seats_per_row,
+      screen_width: foundTheater.screen_width,
+      branch_id: foundBranch.id,
+      branch_name: foundBranch.name,
+      branch_city: foundBranch.city,
+      branch_address: foundBranch.address,
+      movie_title: movie.title,
+      ticket_price: movie.ticket_price ?? 250,
+      poster_url: movie.poster_url,
+      backdrop_url: movie.backdrop_url,
+      duration_minutes: movie.duration_minutes,
+      genre: movie.genre,
+      age_rating: movie.age_rating,
+      total_seats: 96,
+      occupied_seats: 0,
+    };
+    store.showtimes.push(created);
+    saveStore(store);
+    return created as T;
+  }
+
+  const delShowtimeMatch = cleanPath.match(/^\/admin\/showtimes\/(\d+)$/);
+  if (delShowtimeMatch && method === 'DELETE') {
+    const id = Number(delShowtimeMatch[1]);
+    store.showtimes = store.showtimes.filter((st) => st.id !== id);
     saveStore(store);
     return { success: true } as T;
   }
@@ -619,6 +851,102 @@ export async function handleMockApi<T>(path: string, options: RequestInit = {}):
       saveStore(store);
     }
     return cat as T;
+  }
+
+  // TEAM (Administrators & Staff)
+  if (cleanPath === '/admin/team' && method === 'GET') {
+    const list = store.users
+      .filter((u) => u.role === 'admin' || u.role === 'staff')
+      .sort((a, b) => (a.role === b.role ? a.id - b.id : a.role === 'admin' ? -1 : 1))
+      .map(({ password: _, ...safe }) => safe);
+    return list as T;
+  }
+
+  if (cleanPath === '/admin/team' && method === 'POST') {
+    const emailLower = String(body.email || '').trim().toLowerCase();
+    if (store.users.some((u) => u.email.toLowerCase() === emailLower)) {
+      throw new Error('An account with this email already exists');
+    }
+    const role = body.role === 'admin' ? 'admin' : 'staff';
+    const newMember: StoredUser = {
+      id: Date.now(),
+      fullName: String(body.fullName || '').trim(),
+      email: emailLower,
+      password: String(body.password || 'Staff123!'),
+      contactNumber: String(body.contactNumber || ''),
+      role,
+      jobTitle: String(body.jobTitle || (role === 'admin' ? 'Administrator' : 'Cinema Staff')),
+      permissions: role === 'admin' ? [...ALL_STAFF_PERMISSIONS] : (body.permissions || []),
+      isActive: body.isActive !== false,
+      createdAt: new Date().toISOString(),
+    };
+    store.users.push(newMember);
+    saveStore(store);
+    const { password: _, ...safe } = newMember;
+    return safe as T;
+  }
+
+  const teamMatch = cleanPath.match(/^\/admin\/team\/(\d+)$/);
+  if (teamMatch && method === 'PUT') {
+    const id = Number(teamMatch[1]);
+    const idx = store.users.findIndex((u) => u.id === id && (u.role === 'admin' || u.role === 'staff'));
+    if (idx === -1) throw new Error('Team member not found');
+    const current = store.users[idx];
+    const nextRole = (body.role ?? current.role) as 'admin' | 'staff';
+    const nextActive = body.isActive ?? (current.isActive !== false);
+
+    if (current.role === 'admin' && current.isActive !== false && (nextRole !== 'admin' || !nextActive)) {
+      const activeAdmins = store.users.filter((u) => u.role === 'admin' && u.isActive !== false);
+      if (activeAdmins.length <= 1) {
+        throw new Error('At least one active Administrator account must remain.');
+      }
+    }
+
+    const nextEmail = String(body.email ?? current.email).trim().toLowerCase();
+    if (store.users.some((u) => u.id !== id && u.email.toLowerCase() === nextEmail)) {
+      throw new Error('Another account already uses this email.');
+    }
+
+    const updated: StoredUser = {
+      ...current,
+      fullName: body.fullName !== undefined ? String(body.fullName).trim() : current.fullName,
+      email: nextEmail,
+      password: body.password && String(body.password).trim().length >= 6 ? String(body.password).trim() : current.password,
+      contactNumber: body.contactNumber !== undefined ? String(body.contactNumber) : current.contactNumber,
+      role: nextRole,
+      jobTitle: body.jobTitle !== undefined ? String(body.jobTitle) : current.jobTitle,
+      permissions:
+        nextRole === 'admin'
+          ? [...ALL_STAFF_PERMISSIONS]
+          : body.permissions !== undefined
+            ? body.permissions
+            : current.permissions || [],
+      isActive: nextActive,
+    };
+    store.users[idx] = updated;
+    saveStore(store);
+    const { password: _, ...safe } = updated;
+    return safe as T;
+  }
+
+  if (teamMatch && method === 'DELETE') {
+    const id = Number(teamMatch[1]);
+    const storedUserRaw = localStorage.getItem('cinematic_user');
+    const activeUser: User | null = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+    if (activeUser?.id === id) {
+      throw new Error('You cannot delete your own active session account.');
+    }
+    const target = store.users.find((u) => u.id === id && (u.role === 'admin' || u.role === 'staff'));
+    if (!target) throw new Error('Team member not found');
+    if (target.role === 'admin' && target.isActive !== false) {
+      const activeAdmins = store.users.filter((u) => u.role === 'admin' && u.isActive !== false);
+      if (activeAdmins.length <= 1) {
+        throw new Error('Cannot remove the last active Administrator.');
+      }
+    }
+    store.users = store.users.filter((u) => u.id !== id);
+    saveStore(store);
+    return { success: true } as T;
   }
 
   throw new Error(`Endpoint ${cleanPath} not available`);

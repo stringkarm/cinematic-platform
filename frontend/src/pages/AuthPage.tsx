@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Film, Shield, User as UserIcon } from 'lucide-react';
+import { Film, Shield, User as UserIcon, UserCog } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useReservationStore } from '../store/useReservationStore';
 import { User } from '../types';
@@ -31,7 +31,7 @@ export const AuthPage: React.FC = () => {
       });
       setAuth(res.user, res.token);
       addToast('success', `Welcome back, ${res.user.fullName}!`);
-      navigate(res.user.role === 'admin' ? '/admin' : '/');
+      navigate(res.user.role === 'admin' || res.user.role === 'staff' ? '/admin' : '/');
     } catch (err: unknown) {
       addToast('error', err instanceof Error ? err.message : 'Authentication failed');
     } finally {
@@ -48,7 +48,7 @@ export const AuthPage: React.FC = () => {
       });
       setAuth(res.user, res.token);
       addToast('success', `Signed in as ${res.user.fullName}`);
-      navigate(res.user.role === 'admin' ? '/admin' : '/');
+      navigate(res.user.role === 'admin' || res.user.role === 'staff' ? '/admin' : '/');
     } catch (err: unknown) {
       addToast('error', err instanceof Error ? err.message : 'Demo login failed');
     } finally {
@@ -175,7 +175,7 @@ export const AuthPage: React.FC = () => {
           <p className="mb-3 text-center text-[11px] uppercase tracking-wider text-zinc-400">
             Instant Demo Accounts
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             <motion.button
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
@@ -184,7 +184,17 @@ export const AuthPage: React.FC = () => {
               className="glass-pill flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold text-zinc-200 hover:text-white cursor-pointer"
             >
               <UserIcon className="h-3.5 w-3.5 text-sky-400" />
-              Customer Demo
+              Customer
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={() => quickLogin('staff@cinematic.ph', 'Staff123!')}
+              className="flex items-center justify-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 py-2.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+            >
+              <UserCog className="h-3.5 w-3.5" />
+              Staff
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.03 }}
@@ -194,7 +204,7 @@ export const AuthPage: React.FC = () => {
               className="flex items-center justify-center gap-1.5 rounded-full border border-[#D6A84F]/40 bg-[#D6A84F]/15 py-2.5 text-xs font-bold text-[#D6A84F] hover:bg-[#D6A84F]/25 cursor-pointer"
             >
               <Shield className="h-3.5 w-3.5" />
-              Staff Admin
+              Admin
             </motion.button>
           </div>
         </div>

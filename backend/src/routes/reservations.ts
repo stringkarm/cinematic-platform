@@ -28,8 +28,11 @@ router.post('/', optionalAuth, async (req: AuthRequest, res) => {
 
   try {
     const reservation = await db.transaction(async (tx) => {
-      const stRes = await tx.query<{ id: number; theater_id: number; status: string }>(
-        'SELECT id, theater_id, status FROM showtimes WHERE id = $1',
+      const stRes = await tx.query<{ id: number; theater_id: number; status: string; ticket_price: number }>(
+        `SELECT st.id, st.theater_id, st.status, COALESCE(m.ticket_price, 250) AS ticket_price
+         FROM showtimes st
+         JOIN movies m ON m.id = st.movie_id
+         WHERE st.id = $1`,
         [showtimeId]
       );
       if (stRes.rows.length === 0) {
@@ -40,6 +43,11 @@ router.post('/', optionalAuth, async (req: AuthRequest, res) => {
       }
 
       const theaterId = stRes.rows[0].theater_id;
+      const movieTicketPrice = Number(stRes.rows[0].ticket_price ?? 250);
+      const baseCatRes = await tx.query<{ price: number }>(
+        "SELECT price FROM seat_categories WHERE name = 'Standard' LIMIT 1"
+      );
+      const standardBasePrice = Number(baseCatRes.rows[0]?.price ?? 250);
 
       // Verify seats belong to this theater and fetch prices
       const placeholders = uniqueSeatIds.map((_, i) => `$${i + 2}`).join(',');
@@ -72,7 +80,12 @@ router.post('/', optionalAuth, async (req: AuthRequest, res) => {
         throw { status: 409, message: 'One or more selected seats have already been reserved. Please choose other seats.' };
       }
 
-      const subtotal = seatsRes.rows.reduce((sum, s) => sum + Number(s.price), 0);
+      const pricedSeats = seatsRes.rows.map((s) => ({
+        ...s,
+        price: Math.max(0, Math.round(movieTicketPrice + (Number(s.price) - standardBasePrice))),
+      }));
+
+      const subtotal = pricedSeats.reduce((sum, s) => sum + Number(s.price), 0);
       const bookingFee = 30;
       const totalAmount = subtotal + bookingFee;
       const referenceCode = `CIN-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -104,7 +117,7 @@ router.post('/', optionalAuth, async (req: AuthRequest, res) => {
 
       const reservationId = createdRes.rows[0].id;
 
-      for (const s of seatsRes.rows) {
+      for (const s of pricedSeats) {
         await tx.query(
           `INSERT INTO reservation_seats (reservation_id, showtime_id, seat_id, price_paid, status)
            VALUES ($1,$2,$3,$4,'reserved')`,
@@ -125,7 +138,7 @@ router.post('/', optionalAuth, async (req: AuthRequest, res) => {
         bookingFee,
         totalAmount,
         qrPayload,
-        seats: seatsRes.rows,
+        seats: pricedSeats,
       };
     });
 

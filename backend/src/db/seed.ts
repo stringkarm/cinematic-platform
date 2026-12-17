@@ -29,11 +29,35 @@ export async function seedDatabase(): Promise<void> {
 
   // 1. Users
   const adminHash = hashPassword('Admin123!');
+  const staffHash = hashPassword('Staff123!');
   const customerHash = hashPassword('Customer123!');
   await db.query(
-    `INSERT INTO users (full_name, email, password_hash, contact_number, role)
-     VALUES ($1, $2, $3, $4, $5)`,
-    ['Elena Vance (Admin)', 'admin@cinematic.ph', adminHash, '+63 917 555 0100', 'admin']
+    `INSERT INTO users (full_name, email, password_hash, contact_number, role, job_title, permissions, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      'Elena Vance (Admin)',
+      'admin@cinematic.ph',
+      adminHash,
+      '+63 917 555 0100',
+      'admin',
+      'Lead Administrator',
+      JSON.stringify(['analytics', 'movies', 'showtimes', 'reservations', 'cinemas']),
+      1,
+    ]
+  );
+  await db.query(
+    `INSERT INTO users (full_name, email, password_hash, contact_number, role, job_title, permissions, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      'Liam Santos',
+      'staff@cinematic.ph',
+      staffHash,
+      '+63 917 555 0142',
+      'staff',
+      'Box Office & Schedule Staff',
+      JSON.stringify(['analytics', 'showtimes', 'reservations']),
+      1,
+    ]
   );
   const custRes = await db.query<{ id: number }>(
     `INSERT INTO users (full_name, email, password_hash, contact_number, role)
@@ -69,6 +93,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 148,
       age_rating: 'PG-13',
       rating: 9.1,
+      ticket_price: 320,
       release_date: formatDateOffset(-14),
       status: 'now_showing',
       is_featured: 1,
@@ -85,6 +110,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 132,
       age_rating: 'R-16',
       rating: 8.8,
+      ticket_price: 260,
       release_date: formatDateOffset(-7),
       status: 'now_showing',
       is_featured: 0,
@@ -101,6 +127,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 124,
       age_rating: 'PG-13',
       rating: 8.6,
+      ticket_price: 280,
       release_date: formatDateOffset(-10),
       status: 'now_showing',
       is_featured: 0,
@@ -117,6 +144,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 118,
       age_rating: 'PG-13',
       rating: 8.4,
+      ticket_price: 270,
       release_date: formatDateOffset(-5),
       status: 'now_showing',
       is_featured: 0,
@@ -133,6 +161,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 115,
       age_rating: 'R-13',
       rating: 8.2,
+      ticket_price: 250,
       release_date: formatDateOffset(-3),
       status: 'now_showing',
       is_featured: 0,
@@ -149,6 +178,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 112,
       age_rating: 'PG',
       rating: 8.5,
+      ticket_price: 250,
       release_date: formatDateOffset(-2),
       status: 'now_showing',
       is_featured: 0,
@@ -165,6 +195,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 155,
       age_rating: 'PG',
       rating: 8.9,
+      ticket_price: 300,
       release_date: formatDateOffset(14),
       status: 'coming_soon',
       is_featured: 0,
@@ -181,6 +212,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 128,
       age_rating: 'R-13',
       rating: 8.7,
+      ticket_price: 260,
       release_date: formatDateOffset(24),
       status: 'coming_soon',
       is_featured: 0,
@@ -197,6 +229,7 @@ export async function seedDatabase(): Promise<void> {
       duration_minutes: 120,
       age_rating: 'PG',
       rating: 8.8,
+      ticket_price: 250,
       release_date: formatDateOffset(35),
       status: 'coming_soon',
       is_featured: 0,
@@ -211,8 +244,8 @@ export async function seedDatabase(): Promise<void> {
   const movieIds: number[] = [];
   for (const m of moviesData) {
     const res = await db.query<{ id: number }>(
-      `INSERT INTO movies (title, synopsis, genre, duration_minutes, age_rating, rating, release_date, status, is_featured, director, cast_list, poster_url, backdrop_url, trailer_url)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+      `INSERT INTO movies (title, synopsis, genre, duration_minutes, age_rating, rating, ticket_price, release_date, status, is_featured, director, cast_list, poster_url, backdrop_url, trailer_url)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
       [
         m.title,
         m.synopsis,
@@ -220,6 +253,7 @@ export async function seedDatabase(): Promise<void> {
         m.duration_minutes,
         m.age_rating,
         m.rating,
+        m.ticket_price,
         m.release_date,
         m.status,
         m.is_featured,

@@ -56,6 +56,8 @@ export const SeatSelectionPage: React.FC = () => {
 
   const activeShowtime = showtimeData || selectedShowtime;
   const selectedSeatIds = selectedSeats.map((s) => s.id);
+  const priceByCategory = (name: string, fallback: number) =>
+    seats.find((s) => s.category_name === name)?.price ?? fallback;
 
   const handleSeatClick3D = (seat: Seat) => {
     setInspectedSeat(seat);
@@ -154,16 +156,16 @@ export const SeatSelectionPage: React.FC = () => {
         {/* Color Legend */}
         <div className="glass-panel mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-full px-5 py-3 text-xs text-zinc-200">
           <span className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 rounded-full bg-[#64748B]" /> Standard (₱250)
+            <span className="h-3.5 w-3.5 rounded-full bg-[#64748B]" /> Standard (₱{priceByCategory('Standard', 250)})
           </span>
           <span className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 rounded-full bg-[#38BDF8]" /> Premium (₱300)
+            <span className="h-3.5 w-3.5 rounded-full bg-[#38BDF8]" /> Premium (₱{priceByCategory('Premium', 300)})
           </span>
           <span className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 rounded-full bg-[#D6A84F]" /> VIP (₱400)
+            <span className="h-3.5 w-3.5 rounded-full bg-[#D6A84F]" /> VIP (₱{priceByCategory('VIP', 400)})
           </span>
           <span className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 rounded-full bg-[#EC4899]" /> Couple (₱750)
+            <span className="h-3.5 w-3.5 rounded-full bg-[#EC4899]" /> Couple (₱{priceByCategory('Couple', 750)})
           </span>
           <span className="flex items-center gap-2">
             <span className="h-3.5 w-3.5 rounded-full bg-[#E50914]" /> Selected
